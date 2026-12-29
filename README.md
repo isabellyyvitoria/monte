@@ -4,8 +4,6 @@
 
 **Um computador, um switch e um roteador na mesa. Você sabe ligar os cabos certos para o ping chegar à internet?**
 
-<img src="assets/simulador.png" alt="Tela do Monte sua rede: equipamentos, cabos e teste de conexão" width="100%" />
-
 [![Testar agora](https://img.shields.io/badge/Testar_agora-0B7A6E?style=for-the-badge)](https://isabellyyvitoria.github.io/rede/)
 
 </div>
