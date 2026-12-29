@@ -2,7 +2,7 @@
 
 <img src="assets/faixa.svg" alt="Monte sua rede — Simulador interativo de redes" width="100%" />
 
-[![Testar agora](https://img.shields.io/badge/Testar_agora-0B7A6E?style=for-the-badge)](https://isabellyyvitoria.github.io/rede/)
+[![Testar agora](https://img.shields.io/badge/Testar_agora-0B7A6E?style=for-the-badge)](https://isabellyyvitoria.github.io/monte/)
 
 </div>
 
@@ -168,7 +168,7 @@ O projeto trabalha conceitos relacionados à estrutura e ao funcionamento de red
 A aplicação possui uma estrutura organizada em arquivos separados por responsabilidade.
 
 ```text
-rede/
+monte/
 │
 ├── assets/
 ├── tests/
@@ -253,8 +253,8 @@ O projeto pode continuar evoluindo por meio de melhorias como:
 
 ## 13. Acesse o projeto
 
-- Testar agora: https://isabellyyvitoria.github.io/rede/
-- Repositório: https://github.com/isabellyyvitoria/rede
+- Testar agora: https://isabellyyvitoria.github.io/monte/
+- Repositório: https://github.com/isabellyyvitoria/monte
 
 Para executar localmente, abra `index.html` no navegador. Para rodar os testes automatizados da lógica:
 
