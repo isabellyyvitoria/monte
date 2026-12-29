@@ -8,12 +8,12 @@
 <title>Monte sua rede</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<!-- Visual separado para manter o projeto organizado -->
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap">
-  <!-- Topo com título, explicação curta e progresso das missões. -->
 
   <header class="top">
     <div class="brand">
@@ -36,7 +36,6 @@
     </div>
   </header>
 
-    <!-- Missões e objetivo ficam antes do quadro para a pessoa saber o que fazer. -->
   <div class="layout">
     <aside class="rail">
       <section>
@@ -48,6 +47,11 @@
         <div class="rail-label">Objetivo</div>
         <h2 id="missionTitle"></h2>
         <p class="goal" id="missionGoal"></p>
+        <div class="challenge-meta" id="challengeMeta">
+          <span>Tempo do incidente</span>
+          <strong id="challengeTimer">00:00</strong>
+          <span class="incident" id="incidentName"></span>
+        </div>
         <ul class="checklist" id="checklist"></ul>
       </section>
 
@@ -58,7 +62,6 @@
       </div>
     </aside>
 
-        <!-- Quadro onde os equipamentos são arrastados e os cabos são ligados. -->
     <main class="main-col">
       <div class="board-card">
         <div class="board-bar">
@@ -92,7 +95,6 @@
     </main>
   </div>
 
-    <!-- Explicação rápida dos equipamentos e serviços usados nas missões. -->
   <section class="glossary">
     <h2>Quem faz o quê na rede</h2>
     <div class="gloss"><b>Switch</b><span>Liga vários equipamentos da mesma rede entre si, como uma régua inteligente de cabos. Sozinho, ele não conversa com a internet.</span></div>
@@ -110,6 +112,7 @@
   </footer>
 </div>
 
+<!-- Lógica das missões, cabos, desafio final e certificado -->
 <script src="script.js"></script>
 </body>
 </html>

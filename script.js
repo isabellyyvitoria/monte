@@ -1,4 +1,4 @@
-/* Monte sua rede - missões, cabos e teste de ping */
+/* Monte sua rede — missões, diagnóstico do ping, desafio final e certificado */
 (function(){
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -22,8 +22,7 @@
   };
   var ORDER = ["notebook","pc","switch","router","server","internet"];
 
-  // Cada missão começa com posições, cabos e configurações próprias.
-var MISSIONS = [
+  var MISSIONS = [
     {
       id:"m1", label:"Notebook online",
       title:"Missão 1 · Notebook online",
@@ -68,6 +67,18 @@ var MISSIONS = [
       }
     },
     {
+      id:"challenge", label:"Desafio final",
+      title:"Desafio final · A rede caiu",
+      goal:"Um incidente de verdade: vários problemas escondidos ao mesmo tempo. Encontre todos e faça notebook e PC voltarem à internet e ao servidor.",
+      checks:[
+        {label:"Notebook na internet", type:"internet", src:"notebook"},
+        {label:"PC na internet", type:"internet", src:"pc"},
+        {label:"Notebook no servidor", type:"server", src:"notebook"},
+        {label:"PC no servidor", type:"server", src:"pc"}
+      ],
+      setup:function(){ return challengeSetup(); }
+    },
+    {
       id:"free", label:"Modo livre",
       title:"Modo livre",
       goal:"Monte do seu jeito e teste o notebook até a internet. Quebre a rede de propósito e veja onde o ping para.",
@@ -82,12 +93,95 @@ var MISSIONS = [
     }
   ];
 
-  // Estado atual da partida: missão aberta, cabos, tentativas e estrelas.
-var state = {
+  /* Incidentes do desafio final: cada rodada traz um problema diferente,
+     sempre com quatro falhas escondidas entre cabos e configuração. */
+  var CHALLENGES = [
+    {
+      name:"Segunda-feira, 8h07",
+      story:"Segunda-feira, 8h07. O escritório chegou, ligou tudo e nada funciona: nem internet, nem servidor. Quatro problemas estão escondidos entre cabos e configuração. O relógio está correndo.",
+      cables:[["notebook","switch"],["pc","switch"],["switch","router"]],
+      cfg:{notebook:{ip:"auto",dns:"auto"},pc:{ip:"auto",dns:"none"},router:{dhcp:false}}
+    },
+    {
+      name:"Depois da mudança de mesa",
+      story:"A equipe mudou de mesa no fim de semana e a rede nunca mais foi a mesma. Quatro problemas estão escondidos entre cabos e configuração. O relógio está correndo.",
+      cables:[["pc","switch"],["switch","router"],["router","internet"]],
+      cfg:{notebook:{ip:"none",dns:"auto"},pc:{ip:"manual",dns:"auto"},router:{dhcp:true}}
+    },
+    {
+      name:"O técnico passou ontem",
+      story:"Um técnico passou ontem, mexeu em tudo e foi embora dizendo que estava pronto. Não estava. Quatro problemas estão escondidos entre cabos e configuração. O relógio está correndo.",
+      cables:[["notebook","switch"],["pc","switch"],["switch","server"],["router","internet"]],
+      cfg:{notebook:{ip:"auto",dns:"none"},pc:{ip:"none",dns:"auto"},router:{dhcp:false}}
+    }
+  ];
+
+  var state = {
     mission:0, pos:{}, cables:[], cfg:{},
     selected:null, attempts:0, testing:false,
-    done:{}, stars:{}
+    done:{}, stars:{},
+    challengePlays:0, incident:null,
+    challengeStart:null, challengeElapsed:0, challengeTicks:0, timerId:null
   };
+
+  function isUnlocked(){
+    return !!(state.done.m1 && state.done.m2 && state.done.m3);
+  }
+  function missionIndex(id){
+    for(var i=0;i<MISSIONS.length;i++) if(MISSIONS[i].id === id) return i;
+    return 0;
+  }
+  function totalStars(){
+    var total = 0;
+    MISSIONS.forEach(function(m){
+      if(m.id !== "free") total += state.stars[m.id] || 0;
+    });
+    return total;
+  }
+  function fmtTime(ms){
+    var s = Math.floor(ms/1000);
+    var mm = Math.floor(s/60), ss = s % 60;
+    return (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss;
+  }
+  function challengeSetup(){
+    var variant = CHALLENGES[state.challengePlays % CHALLENGES.length];
+    state.challengePlays++;
+    state.incident = variant;
+    return {
+      pos:{notebook:[16,74],pc:[15,22],switch:[43,46],router:[62,64],server:[85,82],internet:[84,18]},
+      cables:variant.cables.map(function(c){ return c.slice(); }),
+      cfg:JSON.parse(JSON.stringify(variant.cfg))
+    };
+  }
+  function elapsedNow(){
+    if(!state.challengeStart) return state.challengeElapsed;
+    return Math.max(performance.now() - state.challengeStart, state.challengeTicks * 250);
+  }
+  function updateTimer(){
+    var el = document.getElementById("challengeTimer");
+    if(!el) return;
+    el.textContent = fmtTime(elapsedNow());
+  }
+  function startTimer(){
+    stopTimer();
+    state.challengeElapsed = 0;
+    state.challengeTicks = 0;
+    state.challengeStart = performance.now();
+    updateTimer();
+    state.timerId = setInterval(function(){
+      state.challengeTicks++;
+      updateTimer();
+    }, 250);
+  }
+  function stopTimer(){
+    if(state.timerId) clearInterval(state.timerId);
+    state.timerId = null;
+    if(state.challengeStart){
+      state.challengeElapsed = elapsedNow();
+      state.challengeStart = null;
+    }
+    updateTimer();
+  }
 
   var board = document.getElementById("board");
   var svg = document.getElementById("cableSvg");
@@ -443,34 +537,80 @@ var state = {
   function renderMissions(){
     var box = document.getElementById("missions");
     box.innerHTML = "";
+    var unlocked = isUnlocked();
     MISSIONS.forEach(function(m, i){
+      var locked = m.id === "challenge" && !unlocked;
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "mission-btn" + (i === state.mission ? " active" : "") + (state.done[m.id] ? " done" : "");
+      btn.className = "mission-btn" +
+        (m.id === "challenge" ? " challenge" : "") +
+        (m.id === "free" ? " free" : "") +
+        (locked ? " locked" : "") +
+        (m.id === "challenge" && unlocked ? " unlocked" : "") +
+        (i === state.mission ? " active" : "") +
+        (state.done[m.id] ? " done" : "");
       btn.setAttribute("role","tab");
       btn.setAttribute("aria-selected", i === state.mission ? "true" : "false");
-      btn.innerHTML = '<span class="num">' + (state.done[m.id] ? "✓" : (i+1)) + '</span>' + m.label;
-      btn.addEventListener("click", function(){ loadMission(i); });
+      if(locked){
+        btn.setAttribute("aria-label","Desafio final bloqueado. Conclua as 3 missões para desbloquear.");
+      }
+      var num = state.done[m.id] ? "✓" :
+        locked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' :
+        m.id === "challenge" ? "★" :
+        m.id === "free" ? "∞" : (i+1);
+      var tag = locked ? '<span class="tag">Bloqueado</span>' :
+        (m.id === "challenge" && unlocked && !state.done.challenge ? '<span class="tag new">Novo</span>' : "");
+      btn.innerHTML = '<span class="num">' + num + '</span>' + m.label + tag;
+      btn.addEventListener("click", function(){
+        if(locked) showLocked();
+        else loadMission(i);
+      });
       box.appendChild(btn);
     });
-    var total = 0, doneCount = 0;
-    MISSIONS.slice(0,3).forEach(function(m){
-      total += state.stars[m.id] || 0;
-      if(state.done[m.id]) doneCount++;
-    });
+    var doneCount = 0;
+    ["m1","m2","m3"].forEach(function(id){ if(state.done[id]) doneCount++; });
+    var total = totalStars();
     var starsHtml = "";
-    for(var s=0;s<9;s++) starsHtml += '<span class="' + (s < total ? "" : "off") + '">★</span>';
+    for(var s=0;s<12;s++) starsHtml += '<span class="' + (s < total ? "" : "off") + '">★</span>';
     document.getElementById("totalStars").innerHTML = starsHtml;
     document.getElementById("progressText").textContent =
+      state.done.challenge ? "Desafio final vencido. Rede dominada." :
+      unlocked ? "Desafio final desbloqueado" :
       doneCount === 0 ? "Nenhuma missão concluída ainda" :
-      doneCount === 3 ? "As 3 missões concluídas. Rede dominada." :
-      doneCount + (doneCount === 1 ? " missão concluída" : " missões concluídas") + " de 3";
+      doneCount + (doneCount === 1 ? " missão concluída" : " missões concluídas") + " de 3 para desbloquear o desafio";
+  }
+
+  function showLocked(){
+    if(state.testing) return;
+    var remaining = MISSIONS.slice(0,3).filter(function(m){ return !state.done[m.id]; });
+    resultEl.className = "result show";
+    resultEl.innerHTML = "<h3>Desafio final bloqueado</h3>" +
+      "<p>Ele abre sozinho quando as 3 missões estiverem concluídas. " +
+      (remaining.length === 1
+        ? "Falta só uma: <b>" + remaining[0].label + "</b>."
+        : "Ainda faltam: <b>" + remaining.map(function(m){ return m.label; }).join("</b>, <b>") + "</b>.") +
+      "</p>" +
+      '<div class="btn-row"><button class="next-btn" type="button" id="lockedGoBtn">Ir para ' + remaining[0].label + "</button></div>";
+    document.getElementById("lockedGoBtn").addEventListener("click", function(){
+      loadMission(missionIndex(remaining[0].id));
+    });
+    setStatus("O <strong>desafio final</strong> está bloqueado. Conclua as 3 missões para abrir.");
+    resultEl.scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"nearest"});
   }
 
   function renderObjective(){
     var m = MISSIONS[state.mission];
     document.getElementById("missionTitle").textContent = m.title;
-    document.getElementById("missionGoal").textContent = m.goal;
+    document.getElementById("missionGoal").textContent =
+      (m.id === "challenge" && state.incident) ? state.incident.story : m.goal;
+    var meta = document.getElementById("challengeMeta");
+    meta.className = "challenge-meta" + (m.id === "challenge" ? " show" : "");
+    if(m.id === "challenge" && state.incident){
+      document.getElementById("incidentName").textContent = state.incident.name;
+      updateTimer();
+    }
+    document.getElementById("resetBtn").textContent =
+      m.id === "challenge" ? "Novo incidente" : "Recomeçar missão";
     var list = document.getElementById("checklist");
     list.innerHTML = "";
     m.checks.forEach(function(check){
@@ -669,6 +809,226 @@ var state = {
     }
   }
 
+  /* ---------- certificado de conclusão ---------- */
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function certCode(name, dateStr, stars, timeStr){
+    var raw = (name.trim().toLowerCase() + "|" + dateStr + "|" + stars + "|" + timeStr + "|monte-sua-rede");
+    var h = 5381;
+    for(var i=0;i<raw.length;i++) h = ((h << 5) + h + raw.charCodeAt(i)) >>> 0;
+    var part = h.toString(36).toUpperCase();
+    while(part.length < 6) part = "0" + part;
+    return "MSR-" + part.slice(-6);
+  }
+  function certData(name){
+    var dateStr = new Date().toLocaleDateString("pt-BR");
+    var stars = totalStars();
+    var timeStr = fmtTime(state.challengeElapsed);
+    return {
+      name:name.trim(), date:dateStr, stars:stars, time:timeStr,
+      code:certCode(name, dateStr, stars, timeStr)
+    };
+  }
+  function certStarsHtml(stars){
+    var html = "";
+    for(var i=0;i<12;i++) html += '<span class="' + (i < stars ? "" : "off") + '">★</span>';
+    return html;
+  }
+  function renderCertificate(cert){
+    var box = document.getElementById("certBox");
+    if(!box) return;
+    box.innerHTML =
+      '<div class="cert" role="img" aria-label="Certificado de conclusão de ' + escapeHtml(cert.name) + '">' +
+      '<svg class="cert-mark" viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true">' +
+      '<path d="M9 23 16 9l7 14M9 23h14" stroke="#073642" stroke-width="2"/>' +
+      '<circle cx="16" cy="9" r="3.4" fill="#0e8388"/><circle cx="9" cy="23" r="3.4" fill="#0b7a6e"/><circle cx="23" cy="23" r="3.4" fill="#073642"/></svg>' +
+      '<div class="cert-kicker">Monte sua rede</div>' +
+      "<h5>Certificado de conclusão</h5>" +
+      '<div class="cert-rule"></div>' +
+      "<p>Certificamos que</p>" +
+      '<div class="cert-name">' + escapeHtml(cert.name) + "</div>" +
+      "<p>concluiu as missões do <b>Monte sua rede</b> e venceu o desafio final,<br>" +
+      "praticando <b>cabo, switch, roteador, DHCP e DNS</b>.</p>" +
+      '<div class="cert-stars" aria-hidden="true">' + certStarsHtml(cert.stars) + "</div>" +
+      "<p><b>" + cert.stars + " de 12 estrelas</b> · incidente resolvido em <b>" + cert.time + "</b></p>" +
+      '<div class="cert-foot">' +
+      "<div>Data<br><b>" + cert.date + "</b></div>" +
+      '<div class="cert-sign"><div class="sign">Isabelly Santos</div><span>Isabelly Santos · criadora do Monte sua rede</span></div>' +
+      "</div>" +
+      '<div class="cert-code">Código de verificação: ' + cert.code + "</div>" +
+      '<p class="cert-note">Certificado de conclusão do jogo Monte sua rede. Não é uma certificação profissional oficial.</p>' +
+      "</div>" +
+      '<div class="btn-row">' +
+      '<button class="next-btn" type="button" id="certDownloadBtn">Baixar certificado (PNG)</button>' +
+      '<button class="secondary-btn" type="button" id="certShareBtn">Compartilhar</button>' +
+      "</div>" +
+      '<p class="cert-msg" id="certMsg" aria-live="polite"></p>';
+    document.getElementById("certDownloadBtn").addEventListener("click", function(){
+      downloadCertificate(cert);
+    });
+    document.getElementById("certShareBtn").addEventListener("click", function(){
+      shareCertificate(cert);
+    });
+  }
+  function drawCertificate(cert){
+    var W = 1200, H = 850;
+    var canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle = "#073642"; ctx.lineWidth = 6; ctx.strokeRect(24,24,W-48,H-48);
+    ctx.strokeStyle = "#0e8388"; ctx.lineWidth = 2; ctx.strokeRect(44,44,W-88,H-88);
+    ctx.textAlign = "center";
+    /* marca */
+    ctx.strokeStyle = "#073642"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(560,150); ctx.lineTo(600,86); ctx.lineTo(640,150); ctx.lineTo(560,150);
+    ctx.stroke();
+    [["#0e8388",600,86],["#0b7a6e",560,150],["#073642",640,150]].forEach(function(c){
+      ctx.fillStyle = c[0]; ctx.beginPath(); ctx.arc(c[1],c[2],13,0,Math.PI*2); ctx.fill();
+    });
+    ctx.fillStyle = "#0b7a6e";
+    ctx.font = "800 24px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("M O N T E   S U A   R E D E", W/2, 205);
+    ctx.fillStyle = "#073642";
+    ctx.font = "800 56px Sora, 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("Certificado de conclusão", W/2, 272);
+    ctx.fillStyle = "#0e8388";
+    if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(W/2-55, 296, 110, 7, 4); ctx.fill(); }
+    else ctx.fillRect(W/2-55, 296, 110, 7);
+    ctx.fillStyle = "#33565e";
+    ctx.font = "600 27px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("Certificamos que", W/2, 352);
+    ctx.fillStyle = "#073642";
+    var nameSize = cert.name.length > 26 ? 44 : 58;
+    ctx.font = "800 " + nameSize + "px Sora, 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(cert.name, W/2, 420);
+    ctx.fillStyle = "#33565e";
+    ctx.font = "600 27px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("concluiu as missões do Monte sua rede e venceu o desafio final,", W/2, 472);
+    ctx.fillText("praticando cabo, switch, roteador, DHCP e DNS.", W/2, 510);
+    ctx.font = "34px 'Plus Jakarta Sans', sans-serif";
+    var starsText = "";
+    for(var i=0;i<12;i++) starsText += i < cert.stars ? "★" : "☆";
+    ctx.fillStyle = "#0e8388";
+    ctx.fillText(starsText, W/2, 566);
+    ctx.fillStyle = "#33565e";
+    ctx.font = "700 26px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(cert.stars + " de 12 estrelas · incidente resolvido em " + cert.time, W/2, 608);
+    /* rodapé: data e assinatura */
+    ctx.textAlign = "left";
+    ctx.font = "700 24px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillStyle = "#33565e";
+    ctx.fillText("Data", 110, 700);
+    ctx.fillStyle = "#073642";
+    ctx.font = "800 27px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(cert.date, 110, 736);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#073642";
+    ctx.font = "700 54px Caveat, cursive";
+    ctx.fillText("Isabelly Santos", 920, 706);
+    ctx.strokeStyle = "#c8dedb"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(770,722); ctx.lineTo(1070,722); ctx.stroke();
+    ctx.fillStyle = "#33565e";
+    ctx.font = "700 21px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("Isabelly Santos · criadora do Monte sua rede", 920, 752);
+    ctx.fillStyle = "#0a5f66";
+    ctx.font = "700 23px 'JetBrains Mono', monospace";
+    ctx.fillText("Código de verificação: " + cert.code, W/2, 792);
+    ctx.fillStyle = "#5f7f85";
+    ctx.font = "600 19px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("Certificado de conclusão do jogo Monte sua rede. Não é uma certificação profissional oficial.", W/2, 822);
+    return canvas;
+  }
+  function downloadCertificate(cert){
+    var msg = document.getElementById("certMsg");
+    var done = function(){
+      drawCertificate(cert).toBlob(function(blob){
+        if(!blob){ if(msg) msg.textContent = "Não consegui gerar a imagem. Tente de novo."; return; }
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "certificado-monte-sua-rede.png";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+        if(msg) msg.textContent = "Certificado baixado em PNG.";
+      }, "image/png");
+    };
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(done);
+    else done();
+  }
+  function shareCertificate(cert){
+    var msg = document.getElementById("certMsg");
+    var text = "Concluí o Monte sua rede e venci o desafio final: " + cert.stars +
+      " de 12 estrelas, incidente resolvido em " + cert.time +
+      ". Código de verificação do meu certificado: " + cert.code + ".";
+    var fallback = function(){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){
+          if(msg) msg.textContent = "Texto do certificado copiado. É só colar onde quiser compartilhar.";
+        }, function(){
+          if(msg) msg.textContent = text;
+        });
+      } else if(msg) msg.textContent = text;
+    };
+    var shareText = function(){
+      if(navigator.share){
+        navigator.share({title:"Certificado Monte sua rede", text:text}).catch(function(){});
+      } else fallback();
+    };
+    if(navigator.share && navigator.canShare && document.fonts){
+      document.fonts.ready.then(function(){
+        drawCertificate(cert).toBlob(function(blob){
+          if(blob){
+            var file = new File([blob], "certificado-monte-sua-rede.png", {type:"image/png"});
+            if(navigator.canShare({files:[file]})){
+              navigator.share({title:"Certificado Monte sua rede", text:text, files:[file]}).catch(function(){});
+              return;
+            }
+          }
+          shareText();
+        }, "image/png");
+      });
+    } else shareText();
+  }
+  function wireCertificate(){
+    var btn = document.getElementById("certGenBtn");
+    if(!btn) return;
+    btn.addEventListener("click", function(){
+      var input = document.getElementById("certName");
+      var name = input.value.trim();
+      if(!name){
+        input.focus();
+        var msg = document.getElementById("certGenMsg");
+        if(msg) msg.textContent = "Escreva seu nome para gerar o certificado.";
+        return;
+      }
+      renderCertificate(certData(name));
+      document.getElementById("certBox").scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"nearest"});
+    });
+    var verifyBtn = document.getElementById("certVerifyBtn");
+    if(verifyBtn) verifyBtn.addEventListener("click", function(){
+      var vName = document.getElementById("verifyName").value.trim();
+      var vDate = document.getElementById("verifyDate").value.trim();
+      var vStars = parseInt(document.getElementById("verifyStars").value, 10);
+      var vTime = document.getElementById("verifyTime").value.trim();
+      var vCode = document.getElementById("verifyCode").value.trim().toUpperCase();
+      var out = document.getElementById("verifyMsg");
+      if(!vName || !vDate || isNaN(vStars) || !vTime || !vCode){
+        out.textContent = "Preencha nome, data, estrelas, tempo e código como estão no certificado.";
+        return;
+      }
+      out.textContent = certCode(vName, vDate, vStars, vTime) === vCode
+        ? "Código confere: este certificado foi gerado pelo Monte sua rede com esses dados."
+        : "Código não confere. Confira se nome, data, estrelas e tempo estão iguais aos do certificado.";
+    });
+  }
+
   /* ---------- teste ---------- */
   function setTesting(on){
     state.testing = on;
@@ -723,27 +1083,102 @@ var state = {
           "<p class='fix'><b>Como corrigir:</b> " + failed.fix + "</p>";
         setStatus("O ping parou. Leia o diagnóstico logo abaixo do quadro, corrija e teste de novo.");
       } else {
+        var wasUnlocked = isUnlocked();
         var stars = state.attempts === 1 ? 3 : state.attempts === 2 ? 2 : 1;
         if(mission.id !== "free"){
           state.done[mission.id] = true;
           state.stars[mission.id] = Math.max(state.stars[mission.id] || 0, stars);
         }
+        var justUnlocked = !wasUnlocked && isUnlocked();
+        var isChallenge = mission.id === "challenge";
+        if(isChallenge) stopTimer();
         var starsHtml = "";
         for(var s=0;s<3;s++) starsHtml += '<span class="' + (s < stars ? "" : "off") + '">★</span>';
-        var nextIdx = state.mission + 1;
-        var hasNext = mission.id !== "free" && nextIdx < 3;
+
+        var nextIdx = -1, nextLabel = "";
+        if(justUnlocked || (isUnlocked() && !state.done.challenge && mission.id === "m3")){
+          nextIdx = missionIndex("challenge");
+          nextLabel = "Abrir o desafio final";
+        } else if(mission.id === "m1" || mission.id === "m2"){
+          nextIdx = state.mission + 1;
+          nextLabel = "Próxima missão: " + MISSIONS[nextIdx].label;
+        } else if(mission.id === "m3" && !isUnlocked()){
+          var remaining = MISSIONS.slice(0,3).filter(function(m){ return !state.done[m.id]; });
+          if(remaining.length){
+            nextIdx = missionIndex(remaining[0].id);
+            nextLabel = "Falta concluir: " + remaining[0].label;
+          }
+        } else if(mission.id === "free" && isUnlocked() && !state.done.challenge){
+          nextIdx = missionIndex("challenge");
+          nextLabel = "Jogar o desafio final";
+        }
+
         resultEl.className = "result show win";
-        resultEl.innerHTML = "<h3>Missão cumprida</h3>" +
+        resultEl.innerHTML =
+          "<h3>" + (isChallenge ? "Desafio final vencido" : "Missão cumprida") + "</h3>" +
           (mission.id !== "free" ? '<div class="win-stars">' + starsHtml + "</div>" : "") +
-          "<p>" + (lastOk ? lastOk.explain : "") + "</p>" +
+          "<p>" + (isChallenge
+            ? "Incidente encerrado: notebook e PC de volta à internet e ao servidor. Você achou todos os problemas escondidos, que é exatamente o trabalho de quem cuida de redes de verdade."
+            : (lastOk ? lastOk.explain : "")) + "</p>" +
           (state.attempts > 1 && mission.id !== "free"
-            ? "<p>Você conseguiu em " + state.attempts + " testes. Recomeçar a missão e acertar de primeira vale 3 estrelas.</p>" : "") +
-          (hasNext ? '<button class="next-btn" type="button" id="nextMissionBtn">Próxima missão: ' + MISSIONS[nextIdx].label + "</button>" : "") +
-          (mission.id === "m3" ? "<p>Você montou a rede inteira: cabo, IP, DHCP e DNS. Isso é o trabalho de quem cuida de redes de verdade.</p>" : "");
+            ? "<p>Você conseguiu em " + state.attempts + " testes. Recomeçar e acertar de primeira vale 3 estrelas.</p>" : "") +
+          (justUnlocked
+            ? '<div class="unlock-box"><h4><span class="star">★</span> Desafio final desbloqueado</h4>' +
+              "<p>As 3 missões estão concluídas. Agora a rede vai cair de verdade: um incidente com quatro problemas escondidos e o relógio correndo. Cada rodada traz um problema diferente.</p>" +
+              '<div class="btn-row"><button class="next-btn" type="button" id="nextMissionBtn">' + nextLabel + "</button></div></div>"
+            : "") +
+          (isChallenge
+            ? '<div class="final-stats">' +
+              "<div><b>" + totalStars() + " de 12</b>estrelas no total</div>" +
+              "<div><b>" + fmtTime(state.challengeElapsed) + "</b>tempo do incidente</div>" +
+              "<div><b>" + state.attempts + (state.attempts === 1 ? " teste" : " testes") + "</b>até resolver</div>" +
+              "</div>" +
+              '<div class="skill-row"><span>Cabos</span><span>Switch</span><span>Roteador</span><span>DHCP</span><span>DNS</span><span>Servidor</span></div>' +
+              '<div class="btn-row">' +
+              '<button class="next-btn" type="button" id="freeBtn">Ir para o modo livre</button>' +
+              '<button class="secondary-btn" type="button" id="replayChallengeBtn">Novo incidente</button>' +
+              "</div>" +
+              '<div class="cert-section">' +
+              "<h4>Seu certificado de conclusão</h4>" +
+              "<p>Escreva seu nome para gerar o certificado com suas estrelas, a data e um código de verificação. Dá para baixar em imagem e compartilhar.</p>" +
+              '<div class="cert-form">' +
+              '<input id="certName" type="text" maxlength="60" placeholder="Seu nome" aria-label="Seu nome para o certificado" autocomplete="name">' +
+              '<button class="next-btn" type="button" id="certGenBtn">Gerar meu certificado</button>' +
+              "</div>" +
+              '<p class="cert-msg" id="certGenMsg" aria-live="polite"></p>' +
+              '<div id="certBox"></div>' +
+              '<details class="cert-verify"><summary>Conferir um código de verificação</summary>' +
+              "<p>Digite os dados exatamente como estão no certificado para conferir o código.</p>" +
+              '<div class="cert-form">' +
+              '<input id="verifyName" type="text" placeholder="Nome" aria-label="Nome do certificado">' +
+              '<input id="verifyDate" type="text" placeholder="Data (dd/mm/aaaa)" aria-label="Data do certificado">' +
+              '<input id="verifyStars" type="number" min="0" max="12" placeholder="Estrelas" aria-label="Estrelas do certificado">' +
+              '<input id="verifyTime" type="text" placeholder="Tempo (mm:ss)" aria-label="Tempo do certificado">' +
+              '<input id="verifyCode" type="text" placeholder="Código (MSR-XXXXXX)" aria-label="Código de verificação">' +
+              '<button class="secondary-btn" type="button" id="certVerifyBtn">Conferir código</button>' +
+              "</div>" +
+              '<p class="cert-msg" id="verifyMsg" aria-live="polite"></p>' +
+              "</details>" +
+              "</div>"
+            : "") +
+          (!justUnlocked && !isChallenge && nextIdx >= 0
+            ? '<div class="btn-row"><button class="next-btn" type="button" id="nextMissionBtn">' + nextLabel + "</button></div>"
+            : "");
+
         var nextBtn = document.getElementById("nextMissionBtn");
         if(nextBtn) nextBtn.addEventListener("click", function(){ loadMission(nextIdx); });
+        var freeBtn = document.getElementById("freeBtn");
+        if(freeBtn) freeBtn.addEventListener("click", function(){ loadMission(missionIndex("free")); });
+        var replayBtn = document.getElementById("replayChallengeBtn");
+        if(replayBtn) replayBtn.addEventListener("click", function(){ loadMission(missionIndex("challenge")); });
+        if(isChallenge) wireCertificate();
         confetti();
-        setStatus("<strong>Missão cumprida.</strong> A rede inteira respondeu ao ping.");
+        if(justUnlocked || isChallenge) setTimeout(confetti, 450);
+        setStatus(isChallenge
+          ? "<strong>Desafio final vencido.</strong> Incidente encerrado em " + fmtTime(state.challengeElapsed) + "."
+          : justUnlocked
+            ? "<strong>Desafio final desbloqueado.</strong> Ele está esperando nas missões, logo acima do quadro."
+            : "<strong>Missão cumprida.</strong> A rede inteira respondeu ao ping.");
       }
       renderMissions();
       renderObjective();
@@ -769,6 +1204,7 @@ var state = {
 
   /* ---------- missões ---------- */
   function loadMission(idx){
+    stopTimer();
     state.mission = idx;
     var setup = MISSIONS[idx].setup();
     state.pos = setup.pos;
@@ -777,8 +1213,18 @@ var state = {
     state.selected = null;
     state.attempts = 0;
     clearMarks();
-    termReset();
-    setStatus("Toque em dois equipamentos para ligar o cabo entre eles. Arraste para organizar.");
+    if(MISSIONS[idx].id === "challenge"){
+      terminal.innerHTML =
+        '<span class="bad">alerta: usuários sem internet e sem servidor</span><br>' +
+        '<span class="dim-t">incidente aberto — ' + state.incident.name.toLowerCase() + '</span><br>' +
+        '<span class="cmd">$</span> <span class="cursor"></span>';
+      setStatus("<strong>Incidente aberto.</strong> Quatro problemas escondidos e o relógio correndo. Investigue cabos e configuração, depois aperte testar.");
+      startTimer();
+      document.querySelector(".objective").scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"start"});
+    } else {
+      termReset();
+      setStatus("Toque em dois equipamentos para ligar o cabo entre eles. Arraste para organizar.");
+    }
     renderAll();
   }
 
@@ -790,8 +1236,11 @@ var state = {
   });
   document.getElementById("resetBtn").addEventListener("click", function(){
     if(state.testing) return;
+    var isChallenge = MISSIONS[state.mission].id === "challenge";
     loadMission(state.mission);
-    setStatus("Missão recomeçada do zero. Boa sorte.");
+    setStatus(isChallenge
+      ? "<strong>Novo incidente gerado:</strong> " + state.incident.name + ". O relógio recomeçou."
+      : "Missão recomeçada do zero. Boa sorte.");
   });
   document.getElementById("clearCablesBtn").addEventListener("click", function(){
     if(state.testing) return;
