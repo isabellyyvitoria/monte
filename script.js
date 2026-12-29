@@ -1,4 +1,4 @@
-/* Monte sua rede — missões, diagnóstico do ping, desafio final e certificado */
+/* Monte sua rede: missões, cabos, configurações e teste de ping. */
 (function(){
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -118,7 +118,7 @@
 
   var state = {
     mission:0, pos:{}, cables:[], cfg:{},
-    selected:null, attempts:0, testing:false,
+    selected:null, configId:null, attempts:0, testing:false,
     done:{}, stars:{},
     challengePlays:0, incident:null,
     challengeStart:null, challengeElapsed:0, challengeTicks:0, timerId:null
@@ -291,27 +291,51 @@
     return seen;
   }
 
+  function ensureConfigVisible(){
+    var panel = document.getElementById("configPanel");
+    if(!panel) return;
+    requestAnimationFrame(function(){
+      var r = panel.getBoundingClientRect();
+      if(r.top > window.innerHeight - 70 || r.bottom < 80){
+        panel.scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"nearest"});
+      }
+    });
+  }
+
   function tapDevice(id){
     if(state.testing) return;
     clearMarks();
+    /* A configuração aberta é separada da seleção de cabo: ao ligar um
+       cabo ninguém fica selecionado (para não criar cabo extra sem
+       perceber), mas o painel do equipamento tocado continua aberto
+       logo abaixo do quadro. */
+    state.configId = id;
     if(state.selected && state.selected !== id){
       var a = state.selected;
       if(hasCable(a,id)){
         state.cables = state.cables.filter(function(c){ return pairKey(c[0],c[1]) !== pairKey(a,id); });
-        setStatus("Cabo retirado entre <strong>" + DEFS[a].name + "</strong> e <strong>" + DEFS[id].name + "</strong>.");
+        setStatus("Cabo retirado entre <strong>" + DEFS[a].name + "</strong> e <strong>" + DEFS[id].name + "</strong>. Toque em dois equipamentos para ligar outro cabo.");
       } else {
         state.cables.push([a,id]);
-        setStatus("Cabo ligado: <strong>" + DEFS[a].name + "</strong> ↔ <strong>" + DEFS[id].name + "</strong>. Toque em outro par ou aperte testar.");
+        setStatus("Cabo ligado: <strong>" + DEFS[a].name + "</strong> ↔ <strong>" + DEFS[id].name + "</strong>." +
+          (id === "router"
+            ? " O <strong>DHCP do roteador</strong> está no painel logo abaixo do quadro."
+            : " Toque em dois equipamentos para ligar outro cabo, ou aperte testar."));
       }
-      state.selected = id;
+      state.selected = null;
     } else if(state.selected === id){
       state.selected = null;
-      setStatus("Toque em dois equipamentos para ligar o cabo entre eles.");
+      setStatus(id === "router"
+        ? "A configuração do <strong>roteador</strong>, com o <strong>DHCP</strong>, está no painel logo abaixo do quadro."
+        : "A configuração de <strong>" + DEFS[id].name + "</strong> está no painel logo abaixo do quadro. Toque em dois equipamentos para ligar um cabo.");
     } else {
       state.selected = id;
-      setStatus("<strong>" + DEFS[id].name + "</strong> selecionado. Agora toque em outro equipamento para ligar o cabo, ou ajuste a configuração abaixo do quadro.");
+      setStatus(id === "router"
+        ? "<strong>Roteador</strong> selecionado. O <strong>DHCP</strong> está no painel logo abaixo do quadro; para ligar um cabo, toque em outro equipamento."
+        : "<strong>" + DEFS[id].name + "</strong> selecionado. Toque em outro equipamento para ligar o cabo, ou ajuste a configuração no painel logo abaixo do quadro.");
     }
     renderAll();
+    if(id === "router") ensureConfigVisible();
   }
 
   /* ---------- lógica de rede ---------- */
@@ -334,7 +358,7 @@
         failAt:src, culprit:"router",
         title:"O DHCP do roteador está desligado",
         explain:"O " + name.toLowerCase() + " pediu um IP automático, mas ninguém respondeu: o serviço DHCP do roteador está desligado. Ele acabou com um endereço de emergência (169.254.x.x) que não leva a lugar nenhum.",
-        fix:"Toque no roteador e ligue o DHCP, ou coloque um IP manual no " + name.toLowerCase() + ".",
+        fix:"Toque no roteador e ligue o DHCP no painel logo abaixo do quadro, ou coloque um IP manual no " + name.toLowerCase() + ".",
         log:"DHCP: nenhuma resposta do roteador — IP de emergência 169.254.10.7"
       };
       return {
@@ -480,6 +504,7 @@
       el.querySelector(".sub").textContent = subLabel(id);
       el.classList.toggle("linked", neighbors(id).length > 0);
       el.classList.toggle("selected", state.selected === id);
+      el.classList.toggle("configuring", state.configId === id);
     });
   }
 
@@ -501,6 +526,7 @@
       hit.addEventListener("click", function(){
         if(state.testing) return;
         state.cables = state.cables.filter(function(x){ return pairKey(x[0],x[1]) !== pairKey(c[0],c[1]); });
+        state.selected = null;
         setStatus("Cabo retirado entre <strong>" + DEFS[c[0]].name + "</strong> e <strong>" + DEFS[c[1]].name + "</strong>.");
         clearMarks(); renderAll();
       });
@@ -526,6 +552,7 @@
         chip.querySelector("button").addEventListener("click", function(){
           if(state.testing) return;
           state.cables = state.cables.filter(function(x){ return pairKey(x[0],x[1]) !== pairKey(c[0],c[1]); });
+          state.selected = null;
           setStatus("Cabo retirado entre <strong>" + DEFS[c[0]].name + "</strong> e <strong>" + DEFS[c[1]].name + "</strong>.");
           clearMarks(); renderAll();
         });
@@ -634,14 +661,15 @@
 
   function renderConfig(){
     var panel = document.getElementById("configPanel");
-    var id = state.selected;
+    var id = state.configId;
     panel.innerHTML = "";
+    panel.className = "panel" + (id ? " config-active" : "") + (id === "router" ? " config-router" : "");
     if(!id){
-      panel.innerHTML = "<h3>Configuração</h3><p class='hint-text'>Toque em um equipamento no quadro para ver e ajustar a configuração dele: IP, DNS e DHCP moram aqui.</p>";
+      panel.innerHTML = "<h3>Configuração</h3><p class='hint-text'>Toque em um equipamento no quadro e a configuração dele aparece aqui, logo abaixo do quadro. No roteador, por exemplo, você liga e desliga o DHCP.</p>";
       return;
     }
     var h = document.createElement("h3");
-    h.textContent = DEFS[id].name;
+    h.textContent = "Configuração — " + DEFS[id].name;
     panel.appendChild(h);
 
     if(id === "notebook" || id === "pc"){
@@ -660,7 +688,9 @@
         cfg.ip === "manual" ? "Endereço fixo digitado na mão: 192.168.0." + (id === "notebook" ? "10" : "11") + "." :
         "Sem endereço, o equipamento não conversa com ninguém.";
       g1.appendChild(note1);
-      panel.appendChild(g1);
+      var groups = document.createElement("div"); groups.className = "cfg-groups";
+      groups.appendChild(g1);
+      panel.appendChild(groups);
 
       var g2 = document.createElement("div"); g2.className = "cfg-group";
       g2.innerHTML = '<div class="cfg-label">DNS (nome dos sites)</div>';
@@ -676,10 +706,11 @@
         cfg.dns === "manual" ? "Servidor DNS digitado na mão. Funciona mesmo com IP manual." :
         "Sem DNS, site nenhum abre pelo nome.";
       g2.appendChild(note2);
-      panel.appendChild(g2);
+      groups.appendChild(g2);
     } else if(id === "router"){
       var row = document.createElement("div"); row.className = "switch-row";
-      row.innerHTML = '<div class="txt"><b>DHCP</b><span>Entrega IP e DNS automaticamente para quem entra na rede.</span></div>';
+      row.innerHTML = '<div class="txt"><b>DHCP do roteador</b><span>Entrega IP e DNS automaticamente para quem entra na rede.</span></div>' +
+        '<span class="dhcp-state">' + (state.cfg.router.dhcp ? "Ligado" : "Desligado") + "</span>";
       var tgl = document.createElement("button");
       tgl.type = "button";
       tgl.className = "toggle" + (state.cfg.router.dhcp ? " on" : "");
@@ -1211,6 +1242,7 @@
     state.cables = setup.cables.slice();
     state.cfg = setup.cfg;
     state.selected = null;
+    state.configId = null;
     state.attempts = 0;
     clearMarks();
     if(MISSIONS[idx].id === "challenge"){
@@ -1245,6 +1277,7 @@
   document.getElementById("clearCablesBtn").addEventListener("click", function(){
     if(state.testing) return;
     state.cables = [];
+    state.selected = null;
     clearMarks();
     setStatus("Todos os cabos foram retirados. Monte a rede do seu jeito.");
     renderAll();
@@ -1252,6 +1285,7 @@
   board.addEventListener("pointerdown", function(ev){
     if(ev.target === board || ev.target === svg){
       state.selected = null;
+      state.configId = null;
       setStatus("Toque em dois equipamentos para ligar o cabo entre eles.");
       renderAll();
     }
