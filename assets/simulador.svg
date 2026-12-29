@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="820" viewBox="0 0 1280 820" role="img" aria-label="Tela do Monte sua rede com equipamentos e cabos ligados">
+  <rect width="1280" height="820" fill="#eef6f5"/>
+  <rect x="54" y="42" width="1172" height="736" rx="34" fill="#ffffff"/>
+  <rect x="54" y="42" width="1172" height="150" rx="34" fill="#073642"/>
+  <rect x="54" y="158" width="1172" height="34" fill="#073642"/>
+  <text x="96" y="112" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="800" fill="#ffffff">Monte sua rede</text>
+  <text x="98" y="154" font-family="Arial, Helvetica, sans-serif" font-size="25" fill="#cfe9ec">Arraste os equipamentos, ligue os cabos e faça o ping chegar ao destino.</text>
+
+  <rect x="96" y="222" width="1088" height="76" rx="20" fill="#e2f0ee"/>
+  <text x="126" y="270" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="700" fill="#073642">Objetivo: ligar o computador à internet</text>
+
+  <rect x="96" y="326" width="1088" height="286" rx="26" fill="#f7fbfb" stroke="#c8dedb" stroke-width="3"/>
+  <g fill="none" stroke="#0b7a6e" stroke-width="8" stroke-linecap="round">
+    <path d="M282 470 L500 410 L730 486 L982 400"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <g>
+      <rect x="168" y="416" width="228" height="108" rx="22" fill="#ffffff" stroke="#0e8388" stroke-width="4"/>
+      <text x="282" y="465" font-size="31" font-weight="800" fill="#073642">Computador</text>
+      <text x="282" y="500" font-size="22" fill="#33565e">192.168.0.10</text>
+    </g>
+    <g>
+      <rect x="400" y="356" width="200" height="108" rx="22" fill="#cfe9ec" stroke="#0e8388" stroke-width="4"/>
+      <text x="500" y="405" font-size="31" font-weight="800" fill="#073642">Switch</text>
+      <text x="500" y="440" font-size="22" fill="#33565e">rede local</text>
+    </g>
+    <g>
+      <rect x="620" y="432" width="220" height="108" rx="22" fill="#ffffff" stroke="#0e8388" stroke-width="4"/>
+      <text x="730" y="481" font-size="31" font-weight="800" fill="#073642">Roteador</text>
+      <text x="730" y="516" font-size="22" fill="#33565e">DHCP + DNS</text>
+    </g>
+    <g>
+      <circle cx="982" cy="400" r="72" fill="#0b7a6e"/>
+      <text x="982" y="392" font-size="30" font-weight="800" fill="#ffffff">Internet</text>
+      <text x="982" y="426" font-size="22" fill="#cfe9ec">destino</text>
+    </g>
+  </g>
+
+  <g font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" text-anchor="middle">
+    <rect x="96" y="648" width="250" height="64" rx="18" fill="#e2f0ee"/>
+    <text x="221" y="689" fill="#073642">Recomeçar missão</text>
+    <rect x="372" y="648" width="300" height="64" rx="18" fill="#0b7a6e"/>
+    <text x="522" y="689" fill="#ffffff">Testar conexão (ping)</text>
+    <rect x="698" y="648" width="210" height="64" rx="18" fill="#e2f0ee"/>
+    <text x="803" y="689" fill="#073642">Pedir uma dica</text>
+    <rect x="934" y="648" width="250" height="64" rx="18" fill="#e2f0ee"/>
+    <text x="1059" y="689" fill="#073642">Tirar todos os cabos</text>
+  </g>
+</svg>
