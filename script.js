@@ -27,6 +27,9 @@
       id:"m1", label:"Notebook online",
       title:"Missão 1 · Notebook online",
       goal:"Faça o notebook acessar a internet. Parte da rede já está montada, mas tem algo faltando.",
+      concept:"Conceitos: caminho físico, switch, roteador, DHCP, IP e DNS.",
+      learn:"Explicação técnica: o switch distribui a rede local, o roteador faz a saída para a internet, o DHCP entrega IP, máscara, gateway e DNS, e o DNS traduz o nome do site.",
+      hintArea:"Observe o caminho completo e depois a configuração de endereçamento do notebook e do roteador.",
       win:"O notebook está na internet: o ping passou pelo switch e pelo roteador, recebeu resposta e o nome do site resolveu. Cabo, IP e DNS funcionando juntos.",
       checks:[{label:"Notebook acessa a internet", type:"internet", src:"notebook"}],
       setup:function(){
@@ -41,6 +44,9 @@
       id:"m2", label:"PC no servidor",
       title:"Missão 2 · PC no servidor",
       goal:"Faça o PC alcançar o servidor de arquivos da empresa. Aqui não precisa de internet, só da rede local funcionando.",
+      concept:"Conceitos: rede local, switch, endereço IP e comunicação pelo número.",
+      learn:"Explicação técnica: dentro da mesma rede, o switch encaminha o tráfego entre PC e servidor. Como o destino é um IP conhecido, DNS e internet não participam dessa comunicação.",
+      hintArea:"Confira se PC, switch e servidor formam um caminho local contínuo e se o PC tem IP válido.",
       win:"O PC alcançou o servidor pelo endereço 192.168.0.50, só pela rede local. Para falar pelo número IP nem precisou de DNS: DNS só entra quando usamos o nome de um site.",
       checks:[{label:"PC acessa o servidor", type:"server", src:"pc"}],
       setup:function(){
@@ -55,6 +61,9 @@
       id:"m3", label:"Rede completa",
       title:"Missão 3 · Rede completa",
       goal:"Escritório inteiro funcionando: notebook e PC na internet, e o notebook também acessando o servidor.",
+      concept:"Conceitos: rede local e internet ao mesmo tempo, DHCP, gateway e DNS em cada equipamento.",
+      learn:"Explicação técnica: uma rede pode estar fisicamente ligada e ainda falhar por configuração. Cada equipamento precisa de caminho, IP compatível, gateway para sair e DNS para abrir sites pelo nome.",
+      hintArea:"Compare notebook e PC: o que funciona em um pode revelar a configuração que falta no outro.",
       win:"Escritório inteiro no ar: notebook e PC navegando na internet, com o DNS resolvendo o nome dos sites nos dois, e o notebook também alcançando o servidor. Era o DNS do PC que estava faltando, e agora está configurado.",
       checks:[
         {label:"Notebook na internet", type:"internet", src:"notebook"},
@@ -73,6 +82,9 @@
       id:"challenge", label:"Desafio final",
       title:"Desafio final · A rede caiu",
       goal:"Um incidente de verdade: vários problemas escondidos ao mesmo tempo. Encontre todos e faça notebook e PC voltarem à internet e ao servidor.",
+      concept:"Conceitos: diagnóstico por camadas, cabos, IP, máscara, gateway, DHCP e DNS.",
+      learn:"Explicação técnica: incidentes reais costumam combinar falhas físicas e de configuração. Testar um destino de cada vez separa problema local, saída para a internet e resolução de nomes.",
+      hintArea:"Use os quatro testes como mapa: servidor mostra a rede local; internet mostra gateway e DNS.",
       checks:[
         {label:"Notebook na internet", type:"internet", src:"notebook"},
         {label:"PC na internet", type:"internet", src:"pc"},
@@ -84,9 +96,12 @@
     {
       id:"free", label:"Modo livre",
       title:"Modo livre",
-      goal:"Monte do seu jeito e teste o notebook até a internet. Quebre a rede de propósito e veja onde o ping para.",
-      win:"O notebook está na internet, do seu jeito: caminho até o roteador, IP válido e DNS resolvendo o nome do site.",
-      checks:[{label:"Notebook acessa a internet", type:"internet", src:"notebook"}],
+      goal:"Monte do seu jeito, experimente combinações e teste notebook e PC até a internet e o servidor. Quebre a rede de propósito e veja onde cada ping para.",
+      concept:"Conceitos livres: cabos, IP, máscara, gateway, DHCP, DNS, rede local e internet.",
+      learn:"Explicação técnica: no modo livre, cada teste mostra uma camada diferente. Servidor valida a rede local; internet valida também gateway e DNS.",
+      hintArea:"Teste um destino de cada vez e compare o diagnóstico do servidor com o da internet.",
+      win:"Rede livre funcionando: notebook e PC alcançam a internet e o servidor, com caminho, endereçamento, gateway e DNS coerentes.",
+      checks:[{label:"Notebook na internet", type:"internet", src:"notebook"},{label:"PC na internet", type:"internet", src:"pc"},{label:"Notebook no servidor", type:"server", src:"notebook"},{label:"PC no servidor", type:"server", src:"pc"}],
       setup:function(){
         return {
           pos:{notebook:[16,74],pc:[15,22],switch:[43,46],router:[62,64],server:[85,82],internet:[84,18]},
@@ -125,7 +140,7 @@
     selected:null, configId:null, attempts:0, testing:false, checkResults:[],
     done:{}, stars:{},
     challengePlays:0, incident:null,
-    challengeStart:null, challengeElapsed:0, challengeTicks:0, timerId:null
+    challengeStart:null, challengeElapsed:0, challengeTicks:0, timerId:null, hintLevel:0
   };
 
   function isUnlocked(){
@@ -353,8 +368,74 @@
     var seen = reachable(src);
     return !!(seen.router && state.cfg.router.dhcp);
   }
-  function ipProblem(src){
+
+  /* Endereçamento manual didático: IP, máscara e gateway têm efeito real
+     na simulação. Os valores corretos da rede são 192.168.0.0/24,
+     gateway 192.168.0.1 e servidor 192.168.0.50. */
+  function parseIp(ip){
+    return String(ip || "").split(".").map(function(part){ return parseInt(part,10); });
+  }
+  function networkOf(ip, mask){
+    var a=parseIp(ip), m=parseIp(mask);
+    return a.map(function(part,i){ return part & m[i]; }).join(".");
+  }
+  function hostAddress(id){
+    var cfg=state.cfg[id];
+    if(cfg.ip === "manual") return cfg.ipAddr;
+    if(cfg.ip === "auto" && dhcpAvailable(id)) return id === "notebook" ? "192.168.0.10" : "192.168.0.11";
+    return null;
+  }
+  function manualAddressProblem(src, destinationIp, destinationName){
+    var cfg=state.cfg[src], name=DEFS[src].name;
+    if(cfg.ip !== "manual") return null;
+    if(networkOf(cfg.ipAddr,cfg.mask) !== networkOf(destinationIp,cfg.mask)){
+      return {
+        failAt:src, culprit:src, stage:"Endereçamento IP e máscara",
+        condition:"O IP " + cfg.ipAddr + " com máscara " + cfg.mask + " coloca o " + name.toLowerCase() + " fora da rede do destino " + destinationIp + ".",
+        review:name + " — IP manual e máscara de sub-rede",
+        investigate:"Compare a rede calculada do equipamento com a rede do destino. Nesta rede, use um IP 192.168.0.x e máscara 255.255.255.0.",
+        title:"O " + name.toLowerCase() + " está em outra sub-rede",
+        explain:"O cabo pode estar certo, mas o IP manual e a máscara fazem o " + name.toLowerCase() + " enxergar " + destinationName + " como se estivesse em outra rede. Sem uma rota válida para essa rede, o ping não chega.",
+        fix:"Toque no " + name.toLowerCase() + " e ajuste o IP manual para a rede 192.168.0.0 com máscara 255.255.255.0, ou volte para automático (DHCP).",
+        log:"ping: destino em outra sub-rede — confira IP e máscara"
+      };
+    }
+    return null;
+  }
+  function gatewayProblem(src){
+    var cfg=state.cfg[src], name=DEFS[src].name;
+    if(cfg.ip === "auto" && dhcpAvailable(src)) return null;
+    if(cfg.ip === "manual" && cfg.gateway === "192.168.0.1") return null;
+    var condition = cfg.gateway === "none"
+      ? "Nenhum gateway foi configurado no " + name.toLowerCase() + "."
+      : "O gateway configurado é " + cfg.gateway + ", mas a saída desta rede é o roteador em 192.168.0.1.";
+    return {
+      failAt:src, culprit:src, stage:"Gateway de saída",
+      condition:condition,
+      review:name + " — gateway manual",
+      investigate:"Confira se o gateway aponta para o roteador da rede local. Servidor local pode responder mesmo quando a saída para a internet está errada.",
+      title:"O " + name.toLowerCase() + " não sabe sair da rede local",
+      explain:"Para destinos fora da rede local, o equipamento envia o pacote ao gateway. Se o gateway está ausente ou aponta para um endereço que não é o roteador, o ping não sai para a internet.",
+      fix:"Toque no " + name.toLowerCase() + " e configure o gateway 192.168.0.1, ou use IP automático com DHCP.",
+      log:"ping: gateway inválido ou ausente"
+    };
+  }
+  function diagnosisFor(res){
+    if(res.stage) return res;
+    var culprit = DEFS[res.culprit || res.failAt] ? DEFS[res.culprit || res.failAt].name : "Rede";
+    var stage = /DNS|nome/.test(res.title) ? "Resolução de nomes (DNS)" :
+      /DHCP|IP|endereço/.test(res.title) ? "Endereçamento IP" :
+      /roteador|internet|gateway/.test(res.title) ? "Saída para a internet" : "Caminho físico pelos cabos";
+    res.stage = stage;
+    res.condition = res.explain;
+    res.review = culprit;
+    res.investigate = res.fix;
+    return res;
+  }
+  function ipProblem(src, destinationIp, destinationName){
     var cfg = state.cfg[src], name = DEFS[src].name;
+    var manual = manualAddressProblem(src, destinationIp || "192.168.0.1", destinationName || "o roteador");
+    if(manual) return manual;
     if(cfg.ip === "none") return {
       failAt:src, culprit:src,
       title:"O " + name.toLowerCase() + " está sem endereço IP",
@@ -389,7 +470,7 @@
       ? "O " + name.toLowerCase() + " está sem servidor DNS configurado."
       : "O DNS está em automático, mas como o IP não veio do DHCP, nenhum servidor DNS foi aprendido no caminho.";
     return {
-      failAt:src, culprit:src, afterPath:true,
+      failAt:src, culprit:src, afterPath:true, stage:"Resolução de nomes (DNS)", condition:why, review:name + " — configuração de DNS", investigate:"Teste pelo IP e pelo nome: se o IP responde e o nome não, o problema está no DNS, não no cabo.",
       title:"A internet responde, mas o nome não resolve (DNS)",
       explain:why + " O ping pelo número IP passa, mas o navegador não sabe transformar o nome do site em número, então nenhum site abre pelo nome.",
       fix:"Toque no " + name.toLowerCase() + " e configure o DNS: automático junto do IP automático, ou manual 8.8.8.8.",
@@ -440,9 +521,18 @@
         fix:"Passe o caminho pelo roteador: " + name.toLowerCase() + " → switch → roteador → internet.",
         log:"ping: sem gateway — nenhum roteador no caminho"};
     }
-    var ip = ipProblem(src);
-    if(ip) return {ok:false, cmd:cmd, packetPath:[src], failAt:ip.failAt, culprit:ip.culprit,
-      title:ip.title, explain:ip.explain, fix:ip.fix, log:ip.log};
+    var transit = path.slice(1,-1).filter(function(id){ return DEFS[id].kind === "host" || DEFS[id].kind === "server"; })[0];
+    if(transit) return {ok:false, cmd:cmd, packetPath:path, failAt:transit, culprit:transit,
+      stage:"Função dos equipamentos", condition:"O caminho passa pelo " + DEFS[transit].name.toLowerCase() + ", que é destino final e não encaminha tráfego de outros equipamentos.",
+      review:DEFS[transit].name + " no meio do caminho", investigate:"Monte a passagem apenas por switch e roteador; computadores e servidor ficam nas pontas.",
+      title:"O caminho passa por quem não encaminha rede",
+      explain:"Computadores e servidor usam a rede, mas não fazem o papel de switch ou roteador para levar o ping de outro equipamento até a internet.",
+      fix:"Refaça o caminho passando por switch e roteador, sem colocar computador ou servidor no meio.",
+      log:"ping: equipamento final no meio do caminho"};
+    var ip = ipProblem(src, "192.168.0.1", "o roteador");
+    if(ip) return Object.assign({ok:false, cmd:cmd, packetPath:[src]}, ip);
+    var gateway = gatewayProblem(src);
+    if(gateway) return Object.assign({ok:false, cmd:cmd, packetPath:[src]}, gateway);
     var dns = dnsProblem(src);
     if(dns) return {ok:false, cmd:cmd, packetPath:path, failAt:dns.failAt, culprit:dns.culprit,
       title:dns.title, explain:dns.explain, fix:dns.fix, log:dns.log};
@@ -477,9 +567,16 @@
       return {ok:false, cmd:cmd, packetPath:partial, failAt:last, title:title, explain:explain, fix:fix,
         log:"ping: destino inacessível — parou em " + DEFS[last].name.toLowerCase()};
     }
-    var ip = ipProblem(src);
-    if(ip) return {ok:false, cmd:cmd, packetPath:[src], failAt:ip.failAt, culprit:ip.culprit,
-      title:ip.title, explain:ip.explain, fix:ip.fix, log:ip.log};
+    var badTransit = path.slice(1,-1).filter(function(id){ return DEFS[id].kind === "host" || DEFS[id].kind === "wan"; })[0];
+    if(badTransit) return {ok:false, cmd:cmd, packetPath:path, failAt:badTransit, culprit:badTransit,
+      stage:"Função dos equipamentos", condition:"O caminho até o servidor passa por " + DEFS[badTransit].name.toLowerCase() + ", que não distribui a rede local.",
+      review:DEFS[badTransit].name + " no meio do caminho", investigate:"Para o servidor, monte a passagem pela rede local, normalmente pelo switch.",
+      title:"O caminho até o servidor passa pelo lugar errado",
+      explain:"O servidor fica na rede local. Passar por outro computador ou pela internet não cria uma rota local válida até ele.",
+      fix:"Refaça o caminho: " + name.toLowerCase() + " → switch → servidor.",
+      log:"ping: rota local inválida até o servidor"};
+    var ip = ipProblem(src, "192.168.0.50", "o servidor");
+    if(ip) return Object.assign({ok:false, cmd:cmd, packetPath:[src]}, ip);
     return {ok:true, cmd:cmd, packetPath:path,
       title:"O " + name.toLowerCase() + " alcançou o servidor",
       explain:"O ping chegou ao servidor pelo endereço 192.168.0.50. Repare: para falar pelo número IP, nem precisou de DNS — DNS só entra quando usamos nome.",
@@ -487,7 +584,8 @@
   }
 
   function evalCheck(check){
-    return check.type === "internet" ? evalInternet(check.src) : evalServer(check.src);
+    var res = check.type === "internet" ? evalInternet(check.src) : evalServer(check.src);
+    return res.ok ? res : diagnosisFor(res);
   }
 
   /* ---------- renderização ---------- */
@@ -497,7 +595,7 @@
     var cfg = state.cfg[id];
     if(id === "notebook" || id === "pc"){
       if(cfg.ip === "none") return "sem IP";
-      if(cfg.ip === "manual") return "IP 192.168.0." + (id === "notebook" ? "10" : "11");
+      if(cfg.ip === "manual") return "IP " + cfg.ipAddr;
       return dhcpAvailable(id) ? "IP via DHCP" : "IP automático";
     }
     if(id === "router") return state.cfg.router.dhcp ? "com DHCP" : "sem DHCP";
@@ -514,6 +612,10 @@
       el.querySelector(".sub").textContent = subLabel(id);
       el.classList.toggle("linked", neighbors(id).length > 0);
       el.classList.toggle("selected", state.selected === id);
+      el.setAttribute("aria-pressed", state.selected === id ? "true" : "false");
+      el.setAttribute("aria-label", DEFS[id].name + ", " + subLabel(id) + ". " +
+        (state.selected === id ? "Selecionado para ligar cabo. " : "") +
+        "Enter ou toque seleciona; toque em outro equipamento liga o cabo; setas movem.");
     });
   }
 
@@ -639,6 +741,7 @@
     document.getElementById("missionTitle").textContent = m.title;
     document.getElementById("missionGoal").textContent =
       (m.id === "challenge" && state.incident) ? state.incident.story : m.goal;
+    document.getElementById("missionConcept").textContent = m.concept || "";
     var meta = document.getElementById("challengeMeta");
     meta.className = "challenge-meta" + (m.id === "challenge" ? " show" : "");
     if(m.id === "challenge" && state.incident){
@@ -695,9 +798,36 @@
       g1.appendChild(seg1);
       var note1 = document.createElement("p"); note1.className = "cfg-note";
       note1.textContent = cfg.ip === "auto" ? "Pede o endereço para o DHCP do roteador ao entrar na rede." :
-        cfg.ip === "manual" ? "Endereço fixo digitado na mão: 192.168.0." + (id === "notebook" ? "10" : "11") + "." :
+        cfg.ip === "manual" ? "Endereço fixo configurado abaixo. IP, máscara e gateway afetam o teste de verdade." :
         "Sem endereço, o equipamento não conversa com ninguém.";
       g1.appendChild(note1);
+
+      if(cfg.ip === "manual"){
+        var manualBox = document.createElement("div");
+        manualBox.className = "manual-grid";
+        [
+          ["ipAddr","IP manual",[id === "notebook" ? "192.168.0.10" : "192.168.0.11", id === "notebook" ? "192.168.1.10" : "192.168.1.11"]],
+          ["mask","Máscara",["255.255.255.0","255.255.255.240"]],
+          ["gateway","Gateway",["192.168.0.1","192.168.0.254","none"]]
+        ].forEach(function(field){
+          var group = document.createElement("div");
+          group.className = "cfg-group";
+          group.innerHTML = '<div class="cfg-label">' + field[1] + '</div>';
+          var seg = document.createElement("div"); seg.className = "seg";
+          field[2].forEach(function(value){
+            seg.appendChild(segButton(value === "none" ? "Sem gateway" : value, cfg[field[0]] === value, function(){
+              cfg[field[0]] = value; state.selected = null; invalidateChecks(); clearMarks(); renderAll();
+            }));
+          });
+          group.appendChild(seg);
+          manualBox.appendChild(group);
+        });
+        var manualNote = document.createElement("p");
+        manualNote.className = "cfg-note";
+        manualNote.textContent = "Nesta rede: roteador/gateway 192.168.0.1, servidor 192.168.0.50 e máscara 255.255.255.0.";
+        manualBox.appendChild(manualNote);
+        g1.appendChild(manualBox);
+      }
       var groups = document.createElement("div"); groups.className = "cfg-groups";
       groups.appendChild(g1);
       panel.appendChild(groups);
@@ -1104,11 +1234,11 @@
     renderObjective();
     ensureFullyVisible(document.querySelector(".board-card"));
     var chain = new Promise(function(resolve){ setTimeout(resolve, reduced ? 0 : 420); });
-    var failed = null, lastOk = null;
+    var failed = null, lastOk = null, failures = [];
 
     mission.checks.forEach(function(check, checkIdx){
       chain = chain.then(function(){
-        if(failed) return;
+        if(failed && mission.id !== "free") return;
         var res = evalCheck(check);
         termLine('<span class="cmd">$ ' + res.cmd + '</span>');
         return animatePacket(res.packetPath, !res.ok).then(function(){
@@ -1126,7 +1256,7 @@
             var culprit = res.culprit || res.failAt;
             deviceEls[culprit].classList.add("failed","shake");
             deviceEls[culprit].querySelector(".badge").textContent = "!";
-            failed = res;
+            failed = res; failures.push({check:check, res:res});
           }
         });
       });
@@ -1137,10 +1267,31 @@
       renderCables();
       if(failed){
         resultEl.className = "result show fail";
-        resultEl.innerHTML = "<h3>Parou aqui: " + failed.title + "</h3>" +
-          "<p>" + failed.explain + "</p>" +
-          "<p class='fix'><b>Como corrigir:</b> " + failed.fix + "</p>";
-        setStatus("O ping parou. Leia o diagnóstico logo abaixo do quadro, corrija e teste de novo.");
+        if(mission.id === "free"){
+          resultEl.innerHTML = "<h3>Diagnóstico do modo livre</h3>" +
+            "<p>" + (mission.checks.length - failures.length) + " de " + mission.checks.length + " testes passaram. Veja cada falha por etapa:</p>" +
+            failures.map(function(item){
+              var r = item.res;
+              return "<div class='diag-card'><h4>" + item.check.label + " — " + r.title + "</h4>" +
+                "<dl class='diag-list'>" +
+                "<div><dt>Etapa</dt><dd>" + r.stage + "</dd></div>" +
+                "<div><dt>Condição</dt><dd>" + r.condition + "</dd></div>" +
+                "<div><dt>Revisar</dt><dd>" + r.review + "</dd></div>" +
+                "<div><dt>Investigar</dt><dd>" + r.investigate + "</dd></div>" +
+                "</dl><p class='fix'><b>Como corrigir:</b> " + r.fix + "</p></div>";
+            }).join("");
+          setStatus("Modo livre testado. O diagnóstico separou cada falha por etapa.");
+        } else {
+          resultEl.innerHTML = "<h3>Parou aqui: " + failed.title + "</h3>" +
+            "<dl class='diag-list'>" +
+            "<div><dt>Etapa</dt><dd>" + failed.stage + "</dd></div>" +
+            "<div><dt>Condição</dt><dd>" + failed.condition + "</dd></div>" +
+            "<div><dt>Revisar</dt><dd>" + failed.review + "</dd></div>" +
+            "<div><dt>Investigar</dt><dd>" + failed.investigate + "</dd></div>" +
+            "</dl>" +
+            "<p class='fix'><b>Como corrigir:</b> " + failed.fix + "</p>";
+          setStatus("O ping parou. Leia o diagnóstico logo abaixo do quadro, corrija e teste de novo.");
+        }
       } else {
         var wasUnlocked = isUnlocked();
         var stars = state.attempts === 1 ? 3 : state.attempts === 2 ? 2 : 1;
@@ -1179,6 +1330,7 @@
           "<p>" + (isChallenge
             ? "Incidente encerrado: notebook e PC de volta à internet e ao servidor. Você achou todos os problemas escondidos, que é exatamente o trabalho de quem cuida de redes de verdade."
             : (mission.win || (lastOk ? lastOk.explain : ""))) + "</p>" +
+          (mission.learn ? "<p class='learn-note'>" + mission.learn + "</p>" : "") +
           (state.attempts > 1 && mission.id !== "free"
             ? "<p>Você conseguiu em " + state.attempts + " testes. Recomeçar e acertar de primeira vale 3 estrelas.</p>" : "") +
           (justUnlocked
@@ -1251,8 +1403,15 @@
     for(var i=0;i<mission.checks.length;i++){
       var res = evalCheck(mission.checks[i]);
       if(!res.ok){
+        state.hintLevel = Math.min(3, state.hintLevel + 1);
+        var hintText = state.hintLevel === 1
+          ? (mission.concept || "Pense na rede por camadas: cabo, IP, gateway e DNS.")
+          : state.hintLevel === 2
+            ? (mission.hintArea || "Confira a etapa indicada no diagnóstico.") + " Etapa provável: " + res.stage + "."
+            : res.fix;
         resultEl.className = "result show";
-        resultEl.innerHTML = "<h3>Dica</h3><p>" + res.fix + "</p>";
+        resultEl.innerHTML = "<h3>Dica " + state.hintLevel + " de 3</h3><p>" + hintText + "</p>" +
+          (state.hintLevel < 3 ? "<p>Peça outra dica se quiser uma orientação mais direta.</p>" : "");
         ensureFullyVisible(resultEl);
         return;
       }
@@ -1270,6 +1429,13 @@
     state.pos = setup.pos;
     state.cables = setup.cables.slice();
     state.cfg = setup.cfg;
+    ["notebook","pc"].forEach(function(id){
+      var cfg = state.cfg[id];
+      if(!cfg.ipAddr) cfg.ipAddr = id === "notebook" ? "192.168.0.10" : "192.168.0.11";
+      if(!cfg.mask) cfg.mask = "255.255.255.0";
+      if(!cfg.gateway) cfg.gateway = "192.168.0.1";
+    });
+    state.hintLevel = 0;
     state.selected = null;
     state.configId = null;
     state.attempts = 0;
@@ -1326,5 +1492,11 @@
     resizeTimer = setTimeout(function(){ renderCables(); }, 80);
   });
 
+  /* Superfície pequena para testes automatizados locais; não altera o jogo. */
+  window.__MonteSuaRedeTest = {
+    state:state, missions:MISSIONS, evalCheck:evalCheck, loadMission:loadMission,
+    totalStars:totalStars, certCode:certCode, certData:certData,
+    drawCertificate:drawCertificate, networkOf:networkOf, runTest:runTest, tapDevice:tapDevice, showHint:showHint
+  };
   loadMission(0);
 })();

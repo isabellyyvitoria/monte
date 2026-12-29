@@ -10,7 +10,7 @@
 
 Uma rede pequena parece simples até o primeiro cabo ser ligado no lugar errado. O **Monte sua rede** transforma esse momento em prática: a pessoa organiza os equipamentos, faz as ligações e testa se o ping consegue atravessar o caminho até o destino.
 
-São missões curtas e interativas para montar a rede, observar onde a conexão para e entender o motivo antes de tentar de novo. Dá para pedir uma dica, tirar todos os cabos, recomeçar a missão e avançar para o próximo desafio.
+São missões curtas e interativas para montar a rede, observar onde a conexão para e entender o motivo antes de tentar de novo. O diagnóstico separa a etapa da falha, a condição encontrada, o equipamento ou configuração para revisar e como investigar. Dá para pedir dicas progressivas, tirar todos os cabos, recomeçar a missão, jogar o desafio final, gerar certificado e experimentar no modo livre.
 
 ## Para quem serve
 
@@ -22,7 +22,16 @@ Para quem está estudando Redes de Computadores ou suporte técnico e quer enxer
 2. Arraste os equipamentos para organizar o quadro.
 3. Toque em dois equipamentos para ligar o cabo entre eles.
 4. Aperte **Testar conexão (ping)** e acompanhe o caminho da conexão.
-5. Se o ping parar, veja onde foi e por quê; ajuste os cabos e teste novamente.
+5. Se o ping parar, leia o diagnóstico por etapa; ajuste cabos ou configuração e teste novamente.
+6. No modo livre, teste notebook e PC até a internet e o servidor, quebrando a rede de propósito para comparar as falhas.
+
+## Configurações praticadas
+
+- DHCP ligado ou desligado no roteador.
+- IP automático ou manual no notebook e no PC.
+- Máscara de sub-rede e gateway no endereçamento manual, com efeito real no resultado.
+- DNS automático, manual ou ausente.
+- Diferença entre alcançar o servidor pelo IP e abrir um site pelo nome.
 
 ## O que pratiquei
 
@@ -30,7 +39,19 @@ Para quem está estudando Redes de Computadores ou suporte técnico e quer enxer
 - Caminho do ping entre aparelho, rede local e destino.
 - Papel do DHCP na entrega automática de endereço IP.
 - Papel do DNS na tradução do nome do site para o endereço IP.
-- Diagnóstico visual: localizar o ponto da falha antes de refazer a montagem.
+- Diagnóstico por camadas: caminho físico, endereçamento, gateway e DNS.
+- Máscara de sub-rede e gateway no IP manual.
+- Modo livre com quatro testes e certificado de conclusão com download e compartilhamento.
+
+## Como executar
+
+Abra `index.html` no navegador ou acesse a versão publicada pelo botão **Testar agora**. Não há etapa de instalação para jogar.
+
+Para rodar os testes automatizados da lógica:
+
+```bash
+node tests/monte-sua-rede.test.mjs
+```
 
 ## Tecnologias
 

@@ -458,3 +458,22 @@
     .mission-btn:hover{transform:none}
     html{scroll-behavior:auto}
   }
+
+/* ---------- diagnóstico estruturado e endereçamento manual ---------- */
+.objective .concept{margin:8px 0 0;color:var(--pop-dark);font-size:.9rem;font-weight:800;line-height:1.45}
+.diag-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.diag-list div{background:#ffffff;border:1.5px solid var(--line);border-radius:14px;padding:11px 13px}
+.diag-list dt{font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+.diag-list dd{margin:0;color:var(--ink-2);font-size:.92rem;font-weight:650;line-height:1.45}
+.diag-card{background:#ffffff;border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.diag-card h4{margin:0;font-size:1rem}
+.result .learn-note{background:#ffffff;border-left:5px solid var(--accent);border-radius:10px;padding:11px 13px}
+.manual-grid{display:grid;gap:2px;margin-top:8px}
+.manual-grid .cfg-group{margin-top:10px}
+.manual-grid .seg button{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.82rem}
+@media (max-width:640px){
+  .diag-list{grid-template-columns:minmax(0,1fr)}
+  .manual-grid .seg button{flex:1 1 140px}
+  .board-bar{flex-wrap:wrap}
+  .board-bar .status{flex:1 1 180px}
+}
