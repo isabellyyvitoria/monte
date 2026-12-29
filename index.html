@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
-<!-- Visual separado para manter o projeto organizado -->
-<link rel="stylesheet" href="style.css">
+<!-- Visual do simulador -->
+<link rel="stylesheet" href="style.css" />
 </head>
 <body>
 <div class="wrap">
@@ -72,10 +72,11 @@
           <svg class="cables" id="cableSvg" aria-hidden="true"></svg>
           <div class="packet" id="packet" aria-hidden="true"></div>
         </div>
-        <div class="cable-chips" id="cableChips"></div>
       </div>
 
       <section class="panel" id="configPanel" aria-live="polite"></section>
+
+      <div class="cable-chips" id="cableChips"></div>
 
       <section class="result" id="result" aria-live="polite"></section>
 
@@ -113,7 +114,7 @@
   </footer>
 </div>
 
-<!-- Funcionamento separado da estrutura e do visual -->
+<!-- Lógica das missões, cabos e certificado -->
 <script src="script.js"></script>
 </body>
 </html>

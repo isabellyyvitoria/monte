@@ -1,4 +1,4 @@
-/* Monte sua rede: missões, cabos, configurações e teste de ping. */
+// Monte sua rede — missões, cabos, ping e certificado
 (function(){
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -27,6 +27,7 @@
       id:"m1", label:"Notebook online",
       title:"Missão 1 · Notebook online",
       goal:"Faça o notebook acessar a internet. Parte da rede já está montada, mas tem algo faltando.",
+      win:"O notebook está na internet: o ping passou pelo switch e pelo roteador, recebeu resposta e o nome do site resolveu. Cabo, IP e DNS funcionando juntos.",
       checks:[{label:"Notebook acessa a internet", type:"internet", src:"notebook"}],
       setup:function(){
         return {
@@ -40,6 +41,7 @@
       id:"m2", label:"PC no servidor",
       title:"Missão 2 · PC no servidor",
       goal:"Faça o PC alcançar o servidor de arquivos da empresa. Aqui não precisa de internet, só da rede local funcionando.",
+      win:"O PC alcançou o servidor pelo endereço 192.168.0.50, só pela rede local. Para falar pelo número IP nem precisou de DNS: DNS só entra quando usamos o nome de um site.",
       checks:[{label:"PC acessa o servidor", type:"server", src:"pc"}],
       setup:function(){
         return {
@@ -53,6 +55,7 @@
       id:"m3", label:"Rede completa",
       title:"Missão 3 · Rede completa",
       goal:"Escritório inteiro funcionando: notebook e PC na internet, e o notebook também acessando o servidor.",
+      win:"Escritório inteiro no ar: notebook e PC navegando na internet, com o DNS resolvendo o nome dos sites nos dois, e o notebook também alcançando o servidor. Era o DNS do PC que estava faltando, e agora está configurado.",
       checks:[
         {label:"Notebook na internet", type:"internet", src:"notebook"},
         {label:"PC na internet", type:"internet", src:"pc"},
@@ -82,6 +85,7 @@
       id:"free", label:"Modo livre",
       title:"Modo livre",
       goal:"Monte do seu jeito e teste o notebook até a internet. Quebre a rede de propósito e veja onde o ping para.",
+      win:"O notebook está na internet, do seu jeito: caminho até o roteador, IP válido e DNS resolvendo o nome do site.",
       checks:[{label:"Notebook acessa a internet", type:"internet", src:"notebook"}],
       setup:function(){
         return {
@@ -118,7 +122,7 @@
 
   var state = {
     mission:0, pos:{}, cables:[], cfg:{},
-    selected:null, configId:null, attempts:0, testing:false,
+    selected:null, configId:null, attempts:0, testing:false, checkResults:[],
     done:{}, stars:{},
     challengePlays:0, incident:null,
     challengeStart:null, challengeElapsed:0, challengeTicks:0, timerId:null
@@ -291,15 +295,20 @@
     return seen;
   }
 
-  function ensureConfigVisible(){
-    var panel = document.getElementById("configPanel");
-    if(!panel) return;
+  function ensureFullyVisible(el){
+    if(!el) return;
     requestAnimationFrame(function(){
-      var r = panel.getBoundingClientRect();
-      if(r.top > window.innerHeight - 70 || r.bottom < 80){
-        panel.scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"nearest"});
+      var r = el.getBoundingClientRect();
+      if(r.top < 8 || r.bottom > window.innerHeight - 8){
+        window.scrollTo({
+          top: Math.max(0, r.top + window.scrollY - 12),
+          behavior: reduced ? "auto" : "smooth"
+        });
       }
     });
+  }
+  function ensureConfigVisible(){
+    ensureFullyVisible(document.getElementById("configPanel"));
   }
 
   function tapDevice(id){
@@ -313,10 +322,11 @@
     if(state.selected && state.selected !== id){
       var a = state.selected;
       if(hasCable(a,id)){
-        state.cables = state.cables.filter(function(c){ return pairKey(c[0],c[1]) !== pairKey(a,id); });
-        setStatus("Cabo retirado entre <strong>" + DEFS[a].name + "</strong> e <strong>" + DEFS[id].name + "</strong>. Toque em dois equipamentos para ligar outro cabo.");
+        /* tocar de novo no mesmo par não remove o cabo: retirar é no × da lista */
+        setStatus("Esse cabo já está ligado: <strong>" + DEFS[a].name + "</strong> ↔ <strong>" + DEFS[id].name + "</strong>. Para retirar, use o × na lista de cabos abaixo do quadro.");
       } else {
         state.cables.push([a,id]);
+        invalidateChecks();
         setStatus("Cabo ligado: <strong>" + DEFS[a].name + "</strong> ↔ <strong>" + DEFS[id].name + "</strong>." +
           (id === "router"
             ? " O <strong>DHCP do roteador</strong> está no painel logo abaixo do quadro."
@@ -504,7 +514,6 @@
       el.querySelector(".sub").textContent = subLabel(id);
       el.classList.toggle("linked", neighbors(id).length > 0);
       el.classList.toggle("selected", state.selected === id);
-      el.classList.toggle("configuring", state.configId === id);
     });
   }
 
@@ -528,7 +537,7 @@
         state.cables = state.cables.filter(function(x){ return pairKey(x[0],x[1]) !== pairKey(c[0],c[1]); });
         state.selected = null;
         setStatus("Cabo retirado entre <strong>" + DEFS[c[0]].name + "</strong> e <strong>" + DEFS[c[1]].name + "</strong>.");
-        clearMarks(); renderAll();
+        invalidateChecks(); clearMarks(); renderAll();
       });
       var line = document.createElementNS("http://www.w3.org/2000/svg","line");
       line.setAttribute("x1",a[0]); line.setAttribute("y1",a[1]);
@@ -554,7 +563,7 @@
           state.cables = state.cables.filter(function(x){ return pairKey(x[0],x[1]) !== pairKey(c[0],c[1]); });
           state.selected = null;
           setStatus("Cabo retirado entre <strong>" + DEFS[c[0]].name + "</strong> e <strong>" + DEFS[c[1]].name + "</strong>.");
-          clearMarks(); renderAll();
+          invalidateChecks(); clearMarks(); renderAll();
         });
         chips.appendChild(chip);
       });
@@ -622,7 +631,7 @@
       loadMission(missionIndex(remaining[0].id));
     });
     setStatus("O <strong>desafio final</strong> está bloqueado. Conclua as 3 missões para abrir.");
-    resultEl.scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"nearest"});
+    ensureFullyVisible(resultEl);
   }
 
   function renderObjective(){
@@ -640,8 +649,9 @@
       m.id === "challenge" ? "Novo incidente" : "Recomeçar missão";
     var list = document.getElementById("checklist");
     list.innerHTML = "";
-    m.checks.forEach(function(check){
-      var ok = evalCheck(check).ok;
+    m.checks.forEach(function(check, i){
+      /* sem check antes de testar: só o resultado do último ping marca */
+      var ok = state.checkResults[i] === true;
       var li = document.createElement("li");
       li.className = ok ? "ok" : "";
       li.innerHTML = '<span class="box">' + (ok ? "✓" : "") + '</span>' + check.label;
@@ -679,7 +689,7 @@
       var seg1 = document.createElement("div"); seg1.className = "seg";
       [["auto","Automático (DHCP)"],["manual","Manual"],["none","Sem IP"]].forEach(function(opt){
         seg1.appendChild(segButton(opt[1], cfg.ip === opt[0], function(){
-          cfg.ip = opt[0]; clearMarks(); renderAll();
+          cfg.ip = opt[0]; state.selected = null; invalidateChecks(); clearMarks(); renderAll();
         }));
       });
       g1.appendChild(seg1);
@@ -697,7 +707,7 @@
       var seg2 = document.createElement("div"); seg2.className = "seg";
       [["auto","Automático"],["manual","8.8.8.8"],["none","Sem DNS"]].forEach(function(opt){
         seg2.appendChild(segButton(opt[1], cfg.dns === opt[0], function(){
-          cfg.dns = opt[0]; clearMarks(); renderAll();
+          cfg.dns = opt[0]; state.selected = null; invalidateChecks(); clearMarks(); renderAll();
         }));
       });
       g2.appendChild(seg2);
@@ -722,7 +732,7 @@
         setStatus(state.cfg.router.dhcp
           ? "DHCP do roteador <strong>ligado</strong>: quem entrar na rede recebe IP e DNS automaticamente."
           : "DHCP do roteador <strong>desligado</strong>: IP automático não vai funcionar.");
-        clearMarks(); renderAll();
+        state.selected = null; invalidateChecks(); clearMarks(); renderAll();
       });
       row.appendChild(tgl);
       panel.appendChild(row);
@@ -746,6 +756,7 @@
     renderConfig();
   }
 
+  function invalidateChecks(){ state.checkResults = []; }
   function clearMarks(){
     ORDER.forEach(function(id){
       var el = deviceEls[id];
@@ -936,6 +947,10 @@
     ctx.fillStyle = "#073642";
     var nameSize = cert.name.length > 26 ? 44 : 58;
     ctx.font = "800 " + nameSize + "px Sora, 'Plus Jakarta Sans', sans-serif";
+    while(nameSize > 24 && ctx.measureText(cert.name).width > W - 220){
+      nameSize -= 2;
+      ctx.font = "800 " + nameSize + "px Sora, 'Plus Jakarta Sans', sans-serif";
+    }
     ctx.fillText(cert.name, W/2, 420);
     ctx.fillStyle = "#33565e";
     ctx.font = "600 27px 'Plus Jakarta Sans', sans-serif";
@@ -967,8 +982,14 @@
     ctx.font = "700 21px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("Isabelly Santos · criadora do Monte sua rede", 920, 752);
     ctx.fillStyle = "#0a5f66";
-    ctx.font = "700 23px 'JetBrains Mono', monospace";
-    ctx.fillText("Código de verificação: " + cert.code, W/2, 792);
+    var codeText = "Código de verificação: " + cert.code;
+    var codeSize = 23;
+    ctx.font = "700 " + codeSize + "px 'JetBrains Mono', monospace";
+    while(codeSize > 12 && ctx.measureText(codeText).width > W - 220){
+      codeSize -= 1;
+      ctx.font = "700 " + codeSize + "px 'JetBrains Mono', monospace";
+    }
+    ctx.fillText(codeText, W/2, 792);
     ctx.fillStyle = "#5f7f85";
     ctx.font = "600 19px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText("Certificado de conclusão do jogo Monte sua rede. Não é uma certificação profissional oficial.", W/2, 822);
@@ -1040,7 +1061,7 @@
         return;
       }
       renderCertificate(certData(name));
-      document.getElementById("certBox").scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"nearest"});
+      ensureFullyVisible(document.getElementById("certBox"));
     });
     var verifyBtn = document.getElementById("certVerifyBtn");
     if(verifyBtn) verifyBtn.addEventListener("click", function(){
@@ -1077,15 +1098,22 @@
     clearMarks();
     setTesting(true);
     terminal.innerHTML = "";
-    var chain = Promise.resolve();
+    state.checkResults = [];
+    state.selected = null;
+    renderDevices();
+    renderObjective();
+    ensureFullyVisible(document.querySelector(".board-card"));
+    var chain = new Promise(function(resolve){ setTimeout(resolve, reduced ? 0 : 420); });
     var failed = null, lastOk = null;
 
-    mission.checks.forEach(function(check){
+    mission.checks.forEach(function(check, checkIdx){
       chain = chain.then(function(){
         if(failed) return;
         var res = evalCheck(check);
         termLine('<span class="cmd">$ ' + res.cmd + '</span>');
         return animatePacket(res.packetPath, !res.ok).then(function(){
+          state.checkResults[checkIdx] = res.ok;
+          renderObjective();
           if(res.ok){
             var ms = 9 + Math.floor(Math.random()*14);
             termLine('<span class="ok">64 bytes de resposta · tempo=' + ms + 'ms</span>');
@@ -1150,7 +1178,7 @@
           (mission.id !== "free" ? '<div class="win-stars">' + starsHtml + "</div>" : "") +
           "<p>" + (isChallenge
             ? "Incidente encerrado: notebook e PC de volta à internet e ao servidor. Você achou todos os problemas escondidos, que é exatamente o trabalho de quem cuida de redes de verdade."
-            : (lastOk ? lastOk.explain : "")) + "</p>" +
+            : (mission.win || (lastOk ? lastOk.explain : ""))) + "</p>" +
           (state.attempts > 1 && mission.id !== "free"
             ? "<p>Você conseguiu em " + state.attempts + " testes. Recomeçar e acertar de primeira vale 3 estrelas.</p>" : "") +
           (justUnlocked
@@ -1213,7 +1241,7 @@
       }
       renderMissions();
       renderObjective();
-      resultEl.scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"nearest"});
+      ensureFullyVisible(resultEl);
     });
   }
 
@@ -1225,12 +1253,13 @@
       if(!res.ok){
         resultEl.className = "result show";
         resultEl.innerHTML = "<h3>Dica</h3><p>" + res.fix + "</p>";
-        resultEl.scrollIntoView({behavior: reduced ? "auto" : "smooth", block:"nearest"});
+        ensureFullyVisible(resultEl);
         return;
       }
     }
     resultEl.className = "result show win";
     resultEl.innerHTML = "<h3>Dica</h3><p>A rede já está pronta para passar. Aperte testar e veja o ping chegar.</p>";
+    ensureFullyVisible(resultEl);
   }
 
   /* ---------- missões ---------- */
@@ -1244,6 +1273,7 @@
     state.selected = null;
     state.configId = null;
     state.attempts = 0;
+    state.checkResults = [];
     clearMarks();
     if(MISSIONS[idx].id === "challenge"){
       terminal.innerHTML =
@@ -1278,7 +1308,7 @@
     if(state.testing) return;
     state.cables = [];
     state.selected = null;
-    clearMarks();
+    invalidateChecks(); clearMarks();
     setStatus("Todos os cabos foram retirados. Monte a rede do seu jeito.");
     renderAll();
   });
