@@ -989,10 +989,10 @@
       codeSize -= 1;
       ctx.font = "700 " + codeSize + "px 'JetBrains Mono', monospace";
     }
-    ctx.fillText(codeText, W/2, 792);
+    ctx.fillText(codeText, W/2, 780);
     ctx.fillStyle = "#5f7f85";
     ctx.font = "600 19px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("Certificado de conclusão do jogo Monte sua rede. Não é uma certificação profissional oficial.", W/2, 822);
+    ctx.fillText("Certificado de conclusão do jogo Monte sua rede. Não é uma certificação profissional oficial.", W/2, 800);
     return canvas;
   }
   function downloadCertificate(cert){
