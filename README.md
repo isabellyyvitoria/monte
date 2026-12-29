@@ -2,72 +2,273 @@
 
 <img src="assets/faixa.svg" alt="Monte sua rede — Simulador interativo de redes" width="100%" />
 
-**Um computador, um switch e um roteador na mesa. Você sabe ligar os cabos certos para o ping chegar à internet?**
-
 [![Testar agora](https://img.shields.io/badge/Testar_agora-0B7A6E?style=for-the-badge)](https://isabellyyvitoria.github.io/rede/)
 
 </div>
 
-Uma rede pequena parece simples até o primeiro cabo ser ligado no lugar errado. O **Monte sua rede** transforma esse momento em prática: a pessoa organiza os equipamentos, faz as ligações e testa se o ping consegue atravessar o caminho até o destino.
+# Monte sua rede
 
-São missões curtas e interativas para montar a rede, observar onde a conexão para e entender o motivo antes de tentar de novo. O diagnóstico separa a etapa da falha, a condição encontrada, o equipamento ou configuração para revisar e como investigar. Dá para pedir dicas progressivas, tirar todos os cabos, recomeçar a missão, jogar o desafio final, gerar certificado e experimentar no modo livre.
+Simulador interativo de montagem e diagnóstico de redes de computadores.
 
-## Para quem serve
+O Monte sua rede é uma aplicação web educacional que permite montar uma rede de computadores virtualmente, conectar equipamentos e testar a comunicação entre eles por meio de uma simulação de ping.
 
-Para quem está estudando Redes de Computadores ou suporte técnico e quer enxergar, na prática, como computador, switch, roteador, DHCP, DNS e internet trabalham juntos.
+O projeto apresenta situações práticas envolvendo computadores, switches, roteadores, servidores e internet, permitindo visualizar o caminho percorrido pela comunicação e identificar possíveis falhas na estrutura montada.
 
-## Como funciona
+A aplicação utiliza missões progressivas para trabalhar conceitos fundamentais de Redes de Computadores de maneira interativa.
 
-1. Leia o objetivo da missão.
-2. Arraste os equipamentos para organizar o quadro.
-3. Toque em dois equipamentos para ligar o cabo entre eles.
-4. Aperte **Testar conexão (ping)** e acompanhe o caminho da conexão.
-5. Se o ping parar, leia o diagnóstico por etapa; ajuste cabos ou configuração e teste novamente.
-6. No modo livre, teste notebook e PC até a internet e o servidor, quebrando a rede de propósito para comparar as falhas.
+---
 
-## Configurações praticadas
+## 01. Visão geral
 
-- DHCP ligado ou desligado no roteador.
-- IP automático ou manual no notebook e no PC.
-- Máscara de sub-rede e gateway no endereçamento manual, com efeito real no resultado.
-- DNS automático, manual ou ausente.
-- Diferença entre alcançar o servidor pelo IP e abrir um site pelo nome.
+| Informação | Descrição |
+| --- | --- |
+| Projeto | Monte sua rede |
+| Categoria | Simulador interativo |
+| Área | Redes de Computadores |
+| Formato | Aplicação web |
+| Finalidade | Aprendizagem e simulação de redes |
+| Desenvolvedora | Isabelly Santos |
+| Status | Projeto publicado no GitHub |
 
-## O que pratiquei
+## 02. Problema identificado
 
-- Função de switch, roteador, servidor e internet em uma rede pequena.
-- Caminho do ping entre aparelho, rede local e destino.
-- Papel do DHCP na entrega automática de endereço IP.
-- Papel do DNS na tradução do nome do site para o endereço IP.
-- Diagnóstico por camadas: caminho físico, endereçamento, gateway e DNS.
-- Máscara de sub-rede e gateway no IP manual.
-- Modo livre com quatro testes e certificado de conclusão com download e compartilhamento.
+O aprendizado de Redes de Computadores envolve compreender como diferentes equipamentos se comunicam, como os dispositivos são conectados e quais condições precisam ser atendidas para que uma comunicação aconteça corretamente.
 
-## Como executar
+Entretanto, estudar esses conceitos apenas de forma teórica pode dificultar a visualização do funcionamento de uma rede.
 
-Abra `index.html` no navegador ou acesse a versão publicada pelo botão **Testar agora**. Não há etapa de instalação para jogar.
+O projeto foi desenvolvido para aproximar esses conhecimentos de uma experiência prática, permitindo que o usuário monte estruturas de rede, realize conexões e observe o comportamento da comunicação.
 
-Para rodar os testes automatizados da lógica:
+## 03. Objetivo
+
+Desenvolver um simulador educacional que permita explorar conceitos de conectividade e infraestrutura por meio de atividades interativas.
+
+Entre os objetivos estão:
+
+- Compreender a função dos principais equipamentos de uma rede.
+- Visualizar a comunicação entre dispositivos.
+- Praticar a conexão entre equipamentos.
+- Entender o percurso de um pacote em uma rede.
+- Identificar pontos de falha durante uma simulação.
+- Aplicar conceitos de DHCP e DNS.
+- Desenvolver raciocínio lógico para diagnóstico de conectividade.
+
+## 04. Funcionamento da aplicação
+
+A aplicação apresenta um ambiente visual no qual o usuário pode organizar equipamentos e estabelecer conexões entre eles.
+
+O funcionamento é dividido em etapas:
+
+### 1. Seleção da missão
+
+O usuário escolhe um desafio e consulta o objetivo proposto.
+
+### 2. Montagem da rede
+
+Os equipamentos são posicionados no quadro por meio de interação com a interface.
+
+### 3. Conexão dos equipamentos
+
+O usuário seleciona os dispositivos para estabelecer conexões utilizando cabos virtuais.
+
+### 4. Teste de comunicação
+
+Após montar a estrutura, é possível executar uma simulação de ping para verificar o caminho da comunicação.
+
+### 5. Análise do resultado
+
+A aplicação apresenta o percurso realizado e, quando ocorre uma falha, o diagnóstico estruturado indica a etapa em que a comunicação parou, a condição encontrada, o equipamento ou configuração que precisa ser revisado, como investigar o problema e como corrigir.
+
+### 6. Conclusão do desafio
+
+O usuário pode ajustar a estrutura, solicitar dicas progressivas, reiniciar a missão e avançar conforme conclui os objetivos. Ao concluir, recebe uma explicação técnica dos conceitos praticados.
+
+## 05. Funcionalidades
+
+### Montagem visual de redes
+
+- Organização de equipamentos em um quadro interativo.
+- Posicionamento dos dispositivos.
+- Criação de conexões entre equipamentos.
+- Representação visual dos cabos.
+
+### Simulação de conectividade
+
+- Teste de comunicação por meio de ping.
+- Animação do percurso do pacote.
+- Identificação visual do ponto de interrupção.
+- Diagnóstico estruturado por etapa, condição, equipamento ou configuração para revisar, investigação e correção.
+- Apresentação de resultados da simulação.
+
+### Configuração de rede
+
+- Configurações relacionadas ao roteador.
+- Controle de DHCP.
+- Representação do gateway da rede.
+- Endereçamento IP automático ou manual, com máscara de sub-rede e gateway afetando o resultado da simulação.
+- Configurações de DNS contempladas no ambiente de aprendizagem.
+
+### Sistema de missões
+
+- Desafios progressivos.
+- Objetivos específicos para cada atividade.
+- Conceitos envolvidos em cada missão.
+- Orientações e dicas progressivas.
+- Explicação técnica após a conclusão.
+- Possibilidade de reiniciar os desafios.
+- Desafio final.
+
+### Modo livre
+
+- Montagem de redes sem seguir uma missão específica.
+- Testes de notebook e PC até a internet e o servidor.
+- Resumo das falhas por etapa, permitindo experimentar combinações de equipamentos, cabos e configurações.
+
+### Pontuação e certificado
+
+- Sistema de pontuação por estrelas.
+- Acompanhamento do progresso.
+- Registro do tempo utilizado no desafio.
+- Certificado personalizado de conclusão.
+- Download do certificado em PNG.
+- Opção de compartilhamento.
+
+O certificado representa a conclusão das atividades do simulador e não constitui uma certificação profissional oficial.
+
+## 06. Conceitos de Redes de Computadores
+
+O projeto trabalha conceitos relacionados à estrutura e ao funcionamento de redes.
+
+| Conceito | Aplicação no projeto |
+| --- | --- |
+| Computadores | Dispositivos conectados à rede |
+| Switch | Comunicação entre equipamentos da rede local |
+| Roteador | Comunicação entre redes e acesso à internet |
+| Servidor | Disponibilização de serviços na rede |
+| Endereço IP | Identificação dos dispositivos |
+| Máscara de sub-rede | Delimitação da rede local no endereçamento manual |
+| DHCP | Distribuição automática de configurações de rede |
+| DNS | Resolução de nomes de domínio |
+| Gateway | Caminho de saída da rede local |
+| Ping | Verificação de conectividade |
+
+## 07. Tecnologias utilizadas
+
+| Tecnologia | Aplicação |
+| --- | --- |
+| HTML5 | Estrutura da aplicação |
+| CSS3 | Estilização e interface visual |
+| JavaScript | Lógica, interações e simulações |
+| SVG | Representação visual de elementos e conexões |
+| Canvas API | Geração do certificado em imagem |
+| Git | Controle de versão |
+| GitHub | Organização do código |
+
+## 08. Estrutura do projeto
+
+A aplicação possui uma estrutura organizada em arquivos separados por responsabilidade.
+
+```text
+rede/
+│
+├── assets/
+├── tests/
+│   └── monte-sua-rede.test.mjs
+├── index.html
+├── style.css
+├── script.js
+└── README.md
+```
+
+- `index.html`: estrutura e organização dos elementos da aplicação.
+- `style.css`: estilos visuais, disposição dos componentes e apresentação da interface.
+- `script.js`: lógica das simulações, conexões, missões, pontuação e geração do certificado.
+- `assets/`: diretório destinado aos recursos utilizados pelo projeto.
+- `tests/`: testes automatizados da lógica de conexão, diagnóstico, missões, certificado e desafio final.
+
+## 09. Desenvolvimento
+
+O projeto foi desenvolvido utilizando tecnologias web, com foco na criação de uma experiência interativa para simulação de redes de computadores.
+
+Durante a implementação, foram trabalhados aspectos como:
+
+- Estruturação da interface.
+- Organização dos elementos visuais.
+- Manipulação de eventos e interações.
+- Representação de conexões entre dispositivos.
+- Desenvolvimento de lógica para simulação de comunicação.
+- Diagnóstico estruturado das falhas encontradas.
+- Organização de missões e critérios de conclusão.
+- Geração dinâmica de certificados.
+- Testes automatizados e conferência da experiência em celulares.
+
+Um dos pontos centrais do desenvolvimento foi relacionar os conceitos de redes à lógica da aplicação, permitindo que as ações realizadas pelo usuário influenciem os resultados apresentados pelo simulador.
+
+## 10. Conhecimentos aplicados
+
+### Redes de Computadores
+
+- Conectividade entre dispositivos.
+- Equipamentos de infraestrutura.
+- Endereçamento IP e máscara de sub-rede.
+- DHCP e DNS.
+- Gateway e roteamento.
+- Diagnóstico de comunicação.
+
+### Desenvolvimento web
+
+- Estruturação com HTML.
+- Estilização com CSS.
+- Programação com JavaScript.
+- Manipulação do DOM.
+- Eventos e interações.
+- Animações e elementos gráficos.
+- Geração de imagens utilizando Canvas.
+
+### Lógica de programação
+
+- Estruturas condicionais.
+- Organização de estados da aplicação.
+- Validação de condições.
+- Controle de progressão das atividades.
+- Processamento de resultados.
+
+## 11. Minha participação
+
+**Isabelly Santos — Idealizadora e desenvolvedora.**
+
+Responsável pela concepção e desenvolvimento do projeto, incluindo a estruturação da aplicação, implementação das funcionalidades, organização das atividades interativas e desenvolvimento da lógica de simulação.
+
+O projeto reúne conhecimentos da formação técnica em Redes de Computadores com práticas de desenvolvimento web, permitindo explorar a aplicação da programação na construção de ferramentas educacionais.
+
+## 12. Possibilidades de evolução
+
+O projeto pode continuar evoluindo por meio de melhorias como:
+
+- Ampliação dos cenários de simulação.
+- Novas missões com diferentes níveis de complexidade.
+- Aprimoramento das explicações técnicas.
+- Expansão das possibilidades de configuração de rede.
+- Novos incidentes para o desafio final.
+- Melhorias contínuas de acessibilidade e responsividade.
+
+## 13. Acesse o projeto
+
+- Testar agora: https://isabellyyvitoria.github.io/rede/
+- Repositório: https://github.com/isabellyyvitoria/rede
+
+Para executar localmente, abra `index.html` no navegador. Para rodar os testes automatizados da lógica:
 
 ```bash
 node tests/monte-sua-rede.test.mjs
 ```
 
-## Tecnologias
-
-<div align="center">
-
-<img height="20" src="https://img.shields.io/badge/HTML-0B7A6E?style=flat-square&logo=html5&logoColor=white" alt="HTML" />
-<img height="20" src="https://img.shields.io/badge/CSS-073642?style=flat-square&logo=css3&logoColor=white" alt="CSS" />
-<img height="20" src="https://img.shields.io/badge/JavaScript-0E8388?style=flat-square&logo=javascript&logoColor=white" alt="JavaScript" />
-
-</div>
-
 ---
 
 <div align="center">
 
-**Isabelly Santos**
+**Monte sua rede**
+
+Projeto independente idealizado e desenvolvido por Isabelly Santos.
 
 Técnica em Redes de Computadores e fundadora do TIABC Vagas.
 
